@@ -1,0 +1,31 @@
+name: Reset zh-CN branch to v0.2.0
+
+on:
+  push:
+    branches: [zh-CN-v0.2.0]
+    paths: [".github/workflows/zh-branch-reset.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Reset zh-CN-v0.2.0 to v0.2.0 code, keeping current workflow files
+        run: |
+          target="$(git rev-list -n 1 v0.2.0)"
+          echo "v0.2.0 = $target"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B zh-reset-tmp "$target"
+          rm -rf .github/workflows
+          git checkout origin/zh-CN-v0.2.0 -- .github/workflows
+          git add -A .github/workflows
+          git commit -m "chore: base zh-CN-v0.2.0 on v0.2.0 (keep current workflow files)"
+          git push --force origin HEAD:refs/heads/zh-CN-v0.2.0
