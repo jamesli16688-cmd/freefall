@@ -440,7 +440,7 @@ class Session:
             await self.emit(
                 "error",
                 code="audio",
-                message=f"语音需要 {exc.vendor_label} 的 API 密钥。你仍可打字输入。",
+                message=f"语音需要 {exc.vendor_label} 的 API 密钥。你仍可打字输入，或在设置→语音识别中下载本地模型（如 Whisper Small），无需密钥。",
             )
         except AudioTooLong as exc:
             # DeepSeek takes 120 s at most: say so instead of failing silently.
@@ -456,7 +456,11 @@ class Session:
             await self.emit("error", code="audio", message=str(exc))
         except Exception as exc:
             self.last_error = f"{type(exc).__name__}: {exc}"[:300]  # local only, for logs and benches
-            await self.emit("error", code="audio", message="无法转写或开始任务")
+            await self.emit(
+                "error",
+                code="audio",
+                message="无法转写或开始任务。请检查设置中的模型与密钥、语音识别方式，或在终端运行 make doctor 查看原因；若刚改过设置，先完全退出 Freefall 再重开。",
+            )
 
     async def receive(self, msg):
         if isinstance(msg, bytes):
@@ -865,7 +869,7 @@ class Session:
                 await self.fresh()
                 frame = self.ring.newest() or await self.ring.wait_first()
                 if frame is None:
-                    raise instant.InstantError("还没有屏幕画面：Freefall 需要屏幕录制权限才能操作。")
+                    raise instant.InstantError("还没有屏幕画面：Freefall 需要屏幕录制权限才能操作。重构建后请在系统设置→隐私与安全性→录屏与系统录音中删掉旧 Freefall 条目，重新添加当前 Freefall.app 并打开开关，再完全退出重开；构建用 make app-stable 可保住权限。")
                 lines = instant.plan(intent, frame.width, frame.height, self.pointer_px(frame))
                 b = self.brain(decider=decider, model=NoModel())
                 await self.publish_tasks()

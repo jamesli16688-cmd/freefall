@@ -1384,7 +1384,7 @@ class Brain:
             self.tasks.add(task, activate=True)
         first = await self.ring.wait_first(timeout=5.0)
         if first is None:
-            return RunResult("error", error="没有捕获到画面（屏幕录制权限？）")
+            return RunResult("error", error="没有捕获到画面（屏幕录制权限？）重构建后权限会失效：请在系统设置→隐私与安全性→录屏与系统录音中删掉旧 Freefall 条目，重新添加当前 Freefall.app 并打开开关，然后完全退出 Freefall 再重开。构建请用 make app-stable，权限不会再掉。")
         if self.transcript:
             await self.ground_target(self.transcript[-1], first)
         else:

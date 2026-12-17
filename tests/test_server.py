@@ -588,7 +588,7 @@ def test_missing_speech_key_names_the_configured_vendor(monkeypatch, stt, label)
             await ws.send(HEADER.pack(2, 0, 1) + b"\x00\x10\x00\xf0" * 40)
             await send(ws, "input.audio.end")
             message = (await until(ws, "error", code="audio"))["message"]
-            assert message == f"语音需要 {label} 的 API 密钥。你仍可打字输入。"
+            assert message == f"语音需要 {label} 的 API 密钥。你仍可打字输入，或在设置→语音识别中下载本地模型（如 Whisper Small），无需密钥。"
 
     asyncio.run(run())
 
