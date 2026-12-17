@@ -129,8 +129,42 @@ _ZH_KEY = {
 }
 
 
+# Speech-to-text (Whisper) often emits traditional characters and spaces
+# between Chinese words ("向下 滾動"); fold those before matching.
+_ZH_TRAD = str.maketrans(
+    {
+        "滾": "滚",
+        "動": "动",
+        "頁": "页",
+        "點": "点",
+        "擊": "击",
+        "開": "开",
+        "關": "关",
+        "閉": "闭",
+        "輸": "输",
+        "個": "个",
+        "標": "标",
+        "籤": "签",
+        "雙": "双",
+        "來": "来",
+        "這": "这",
+        "裡": "里",
+        "麼": "么",
+        "請": "请",
+        "幫": "帮",
+        "兩": "两",
+        "刪": "删",
+        "螢": "屏",
+        "幕": "幕",
+    }
+)
+
+
 def _match_zh(s: str, last_scroll, now, platform) -> Intent | None:
     """Chinese instant commands; anything task-like returns None (to the model)."""
+    s = s.translate(_ZH_TRAD)
+    s = re.sub(r"^(?:请|麻烦你|帮我)\s*", "", s)
+    s = re.sub(r"(?<=[\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])", "", s)
     t = re.sub(r"(?:一下|吧)$", "", s).strip()
     m = _ZH_SCROLL.match(t)
     if m:

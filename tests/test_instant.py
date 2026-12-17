@@ -76,6 +76,12 @@ from ws_test_server import socket_dir, ws_connection
         ("输入你好世界", "type", dict(text="你好世界")),
         ("打开 Safari", "open", dict(text="Safari")),
         ("打开微信", "open", dict(text="微信")),
+        # Whisper transcripts: traditional characters, spaces between words.
+        ("向下滾動", "scroll", dict(dy=360)),
+        ("向下 滾動", "scroll", dict(dy=360)),
+        ("請向下滾動。", "scroll", dict(dy=360)),
+        ("下一頁", "scroll", dict(pages=1.0)),
+        ("下一個標籤頁", "press", dict(keys=("control", "tab"))),
     ],
 )
 def test_grammar_matches(text, kind, extra):
