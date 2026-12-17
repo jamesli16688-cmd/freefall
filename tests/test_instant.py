@@ -59,6 +59,23 @@ from ws_test_server import socket_dir, ws_connection
         ("open the Downloads folder", "open", dict(text="Downloads")),
         ("open System Settings", "open", dict(text="System Settings")),
         ("open ~/Projects", "open", dict(text="~/Projects")),
+        ("向下滚动", "scroll", dict(dy=360)),
+        ("向上滚一点", "scroll", dict(dy=-120)),
+        ("请向下滚动。", "scroll", dict(dy=360)),
+        ("下一页", "scroll", dict(pages=1.0)),
+        ("向上翻两页", "scroll", dict(pages=-2.0)),
+        ("向下滚动半页", "scroll", dict(pages=0.5)),
+        ("下一个标签页", "press", dict(keys=("control", "tab"))),
+        ("上一个标签页", "press", dict(keys=("control", "shift", "tab"))),
+        ("放大", "press", dict(keys=("cmd", "="))),
+        ("缩小页面", "press", dict(keys=("cmd", "-"))),
+        ("按回车", "press", dict(keys=("return",))),
+        ("点击", "click", dict(count=1, button="left")),
+        ("双击", "click", dict(count=2)),
+        ("右键点击", "click", dict(button="right")),
+        ("输入你好世界", "type", dict(text="你好世界")),
+        ("打开 Safari", "open", dict(text="Safari")),
+        ("打开微信", "open", dict(text="微信")),
     ],
 )
 def test_grammar_matches(text, kind, extra):
@@ -87,6 +104,10 @@ def test_grammar_matches(text, kind, extra):
         "   ",
         "type",
         "open",
+        "打开设置并开启深色模式",
+        "输入一封回复给小明",
+        "向下滚动并点击购买",
+        "再来一次",  # 还没有滚动过
     ],
 )
 def test_everything_else_goes_to_the_model(text):

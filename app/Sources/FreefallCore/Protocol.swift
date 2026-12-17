@@ -648,5 +648,5 @@ public enum Freefall {
     public static let defaultBrainURL = "ws://127.0.0.1:8765/v1/session"
     public static let capabilities = ["ax.query", "ax.elements", "live", "voice.out"]
     /// Instant commands that need no model or key (src/freefall/instant.py).
-    public static let instantExamples = ["scroll down", "next tab", "zoom in", "open Safari", "again"]
+    public static let instantExamples = ["向下滚动", "下一个标签页", "放大", "打开 Safari", "再来一次"]
 }

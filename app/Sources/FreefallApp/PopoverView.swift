@@ -163,7 +163,7 @@ struct PopoverView: View {
             Keycap(text: state.companion.talk.display)
             Text("即可在任何应用中说话").font(T.caption).foregroundStyle(P.ink2)
             Spacer(minLength: 4)
-            Text("即时指令：\u{201C}scroll down\u{201D}").font(T.caption).foregroundStyle(P.ink3).lineLimit(1)
+            Text("即时指令：\u{201C}向下滚动\u{201D}").font(T.caption).foregroundStyle(P.ink3).lineLimit(1)
                 .help("即时指令无需模型：" + Freefall.instantExamples.joined(separator: "、"))
         }
         .accessibilityElement(children: .combine)

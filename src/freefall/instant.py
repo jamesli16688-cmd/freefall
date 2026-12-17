@@ -1,4 +1,8 @@
-"""Instant commands: a small English grammar matched before any model call.
+"""Instant commands: a small English/Chinese grammar matched before any model call.
+
+Chinese equivalents (zh-CN branch): 向下滚动 / 向上滚动 / 下一页 / 上一页 /
+下一个标签页 / 上一个标签页 / 放大 / 缩小 / 点击 / 双击 / 右键点击 /
+打开 <应用> / 输入 <文字> / 按 <按键> / 再来一次 / 再滚一点.
 
     open <app or folder>       -> open "<name>"
     scroll up|down [N]         -> scroll X Y 0 DY   (N notches of 3 lines, default 3)
@@ -89,8 +93,9 @@ class Intent:
 def _clean(text: str) -> str:
     s = text.strip().replace("’", "'")
     s = _POLITE.sub("", s)
+    s = re.sub(r"^(?:请|麻烦你|帮我)\s*", "", s)
     s = re.sub(r",?\s+please[.!]*$", "", s, flags=re.I)
-    return s.rstrip(" .!").strip()
+    return s.rstrip(" .!。！").strip()
 
 
 def _quoted(s: str) -> str | None:
@@ -99,6 +104,110 @@ def _quoted(s: str) -> str | None:
         return s[1:-1]
     if len(s) >= 2 and s[0] == "“" and s[-1] == "”":
         return s[1:-1]
+    return None
+
+
+_ZH_NUM = {"一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5}
+_ZH_SCROLL = re.compile(
+    r"^(?:向|往)?(上|下)(?:滚动|滚|滑|翻)(?:\s*(\d{1,3})\s*(?:格|次|行)?|\s*(一点点|一点|一些|多一点|很多))?$"
+)
+_ZH_PAGE = re.compile(r"^(?:向|往)?(上|下)(?:滚动|滚|翻)?\s*(半|一|二|两|三|四|五|\d{1,2})\s*(?:页|屏)$")
+_ZH_KEY = {
+    "回车": "return",
+    "空格": "space",
+    "删除": "delete",
+    "退格": "delete",
+    "退出": "escape",
+    "上方向": "up",
+    "下方向": "down",
+    "左方向": "left",
+    "右方向": "right",
+    "上": "up",
+    "下": "down",
+    "左": "left",
+    "右": "right",
+}
+
+
+def _match_zh(s: str, last_scroll, now, platform) -> Intent | None:
+    """Chinese instant commands; anything task-like returns None (to the model)."""
+    t = re.sub(r"(?:一下|吧)$", "", s).strip()
+    m = _ZH_SCROLL.match(t)
+    if m:
+        sign = 1 if m.group(1) == "下" else -1
+        if m.group(2):
+            notches = int(m.group(2))
+            if not 1 <= notches <= MAX_NOTCHES:
+                return None
+        elif m.group(3):
+            notches = 8 if m.group(3) in ("多一点", "很多") else 1
+        else:
+            notches = DEFAULT_NOTCHES
+        return Intent("scroll", dy=sign * notches * NOTCH_PX)
+    m = _ZH_PAGE.match(t) or re.match(r"^(上|下)一(?:页|屏)$", t)
+    if m:
+        sign = 1 if m.group(1) == "下" else -1
+        word = m.group(2) if m.lastindex and m.lastindex >= 2 else "一"
+        n = 0.5 if word == "半" else _ZH_NUM.get(word) or int(word)
+        if not 0 < n <= MAX_PAGES:
+            return None
+        return Intent("scroll", pages=sign * float(n))
+    if t in ("再来一页", "再翻一页", "继续翻页"):
+        if last_scroll is not None and now is not None:
+            ts, dx, dy = last_scroll
+            if 0 <= now - ts <= REPEAT_WINDOW_S and (dx or dy):
+                return Intent("repeat", dx=dx, dy=dy)
+        return Intent("scroll", pages=1.0)
+    m = re.match(r"^(?:切换到)?(上|下)一个标签(?:页)?$", t)
+    if m:
+        keys = ("control", "tab") if m.group(1) == "下" else ("control", "shift", "tab")
+        return Intent("press", keys=keys)
+    m = re.match(r"^(放大|缩小)(?:页面|一点)?$", t)
+    if m:
+        shortcut = "cmd" if resolve_platform(platform) == "macos" else "control"
+        return Intent("press", keys=(shortcut, "=") if m.group(1) == "放大" else (shortcut, "-"))
+    if t in ("点击", "点一下", "单击"):
+        return Intent("click")
+    if t in ("双击", "点两下"):
+        return Intent("click", count=2)
+    if t in ("右键点击", "右键单击", "右击"):
+        return Intent("click", button="right")
+    if t in ("再来一次", "继续滚动", "接着滚", "再滚一点", "再来一点"):
+        if last_scroll is not None and now is not None:
+            ts, dx, dy = last_scroll
+            if 0 <= now - ts <= REPEAT_WINDOW_S and (dx or dy):
+                return Intent("repeat", dx=dx, dy=dy, scale=0.5 if "一点" in t else 1.0)
+        return None
+    m = re.match(r"^(?:输入|打字)\s*(.+)$", s)
+    if m:
+        body = _quoted(m.group(1).strip()) or m.group(1).strip()
+        if _quoted(m.group(1).strip()) is None and re.search(r"回复|写一|一封|帮|给.+发", body):
+            return None
+        if not body or len(body) > MAX_TYPE_CHARS or not body.isprintable():
+            return None
+        return Intent("type", text=body)
+    m = re.match(r"^打开\s*(.+)$", t)
+    if m:
+        name = re.sub(r"(?:应用|程序|文件夹)$", "", m.group(1).strip()).strip()
+        if (
+            not name
+            or len(name) > MAX_OPEN_CHARS
+            or re.search(r"和|然后|并|把|里面|里的", name)
+            or name in {"标签页", "新标签页", "窗口", "它", "这个", "那个"}
+        ):
+            return None
+        return Intent("open", text=name)
+    m = re.match(r"^按(?:下)?\s*(.+?)(?:键)?$", t)
+    if m:
+        chord = m.group(1).strip()
+        if chord in _ZH_KEY:
+            return Intent("press", keys=(_ZH_KEY[chord],))
+        words = chord.replace("+", " ").split()
+        if words and len(words) <= 5:
+            keys = parse_combo("+".join(words))
+            if keys is not None:
+                return Intent("press", keys=tuple(keys))
+        return None
     return None
 
 
@@ -226,7 +335,7 @@ def match(
         t, dx, dy = last_scroll
         if 0 <= now - t <= REPEAT_WINDOW_S and (dx or dy):
             return Intent("repeat", dx=dx, dy=dy, scale=0.5 if m.group(2) else 1.0)
-    return None
+    return _match_zh(s, last_scroll, now, platform)
 
 
 def _scaled(v: int, k: float) -> int:
@@ -265,7 +374,7 @@ def plan(intent: Intent, width: int, height: int, pointer: tuple[int, int] | Non
         return ["open " + quote(intent.text)]
     if k == "click":
         if pointer is None:
-            raise InstantError("请指向要点击的位置，然后按住说话键说“click”：指针不在 Freefall 看到的屏幕上。")
+            raise InstantError("请指向要点击的位置，然后按住说话键说“点击”：指针不在 Freefall 看到的屏幕上。")
         if intent.count == 2:
             return [f"double {x} {y}"]
         return [f"click {x} {y}" + (" right" if intent.button == "right" else "")]

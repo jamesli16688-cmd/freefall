@@ -785,7 +785,7 @@ final class AppState: ObservableObject {
     /// run. The brain matches "scroll down" before any model call, so it
     /// works with no model key and makes no network call.
     var demoInstant = false
-    static let instantDemoText = "scroll down"
+    static let instantDemoText = "向下滚动"
 
     func runInstantDemo() {
         demo = .running
