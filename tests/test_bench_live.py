@@ -70,7 +70,7 @@ def test_calibration_does_not_act_without_valid_lookup(monkeypatch, tmp_path, ou
     bench = make_bench(tmp_path)
     monkeypatch.setattr(bench, "fixture_up", AsyncMock())
 
-    with pytest.raises(RuntimeError, match="calibration failed"):
+    with pytest.raises(RuntimeError, match="校准失败"):
         asyncio.run(bench.calibrate())
     assert "act" not in calls
 
@@ -87,7 +87,7 @@ def test_calibration_reports_failed_fixture_preparation(monkeypatch, tmp_path):
     bench = make_bench(tmp_path)
     monkeypatch.setattr(bench, "fixture_up", AsyncMock())
 
-    with pytest.raises(RuntimeError, match="could not prepare FixtureApp"):
+    with pytest.raises(RuntimeError, match="无法准备 FixtureApp"):
         asyncio.run(bench.calibrate())
     assert calls == ["locate", "act"]
 
@@ -109,7 +109,7 @@ def test_calibration_requires_fixture_readback_even_after_zero_exit(monkeypatch,
     bench = make_bench(tmp_path)
     monkeypatch.setattr(bench, "fixture_up", AsyncMock())
 
-    with pytest.raises(RuntimeError, match="FixtureApp did not show"):
+    with pytest.raises(RuntimeError, match="FixtureApp 没有显示"):
         asyncio.run(bench.calibrate())
     assert [call[0] for call in calls] == ["locate", "act", "read"]
 
@@ -195,10 +195,10 @@ def test_summary_and_table_report_runs_success_rate_median_p95_and_failures():
 
     text = bench_live.table(results)
     assert "| planner | planner (overlay) |" in text
-    assert "| Runs verified (success rate) | 2/3 (67%) | 1/1 (100%) |" in text
-    assert "| Speech end -> first action (ms), median / p95 (n) | 300 / 900 (3) | 500 / 500 (1) |" in text
-    assert "model response -> input posted" in text
-    assert "planner run 3: TimeoutError: no result" in text  # failures stay visible
+    assert "| 已验证运行（成功率）| 2/3 (67%) | 1/1 (100%) |" in text
+    assert "| 语音结束 -> 首个动作 (ms)，中位数 / p95 (n) | 300 / 900 (3) | 500 / 500 (1) |" in text
+    assert "模型响应 -> 输入已发送" in text
+    assert "planner 第 3 次：TimeoutError: no result" in text  # failures stay visible
 
 
 def test_overlay_client_runs_the_same_client_with_the_companion():
@@ -208,7 +208,7 @@ def test_overlay_client_runs_the_same_client_with_the_companion():
     assert "--overlay" not in headless
     assert headless[:4] == [str(Path("/x/freefall")), "connect", "--brain", "ws://127.0.0.1:9"]
     assert bench.client_args("overlay") == headless + ["--overlay"]
-    with pytest.raises(ValueError, match="unknown client"):
+    with pytest.raises(ValueError, match="未知客户端"):
         bench.client_args("app")
 
 

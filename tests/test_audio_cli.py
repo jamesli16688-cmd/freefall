@@ -318,7 +318,7 @@ def test_openai_compatible_stt_sends_a_key_when_set(monkeypatch):
 def test_hosted_openai_stt_still_needs_a_key(monkeypatch):
     import pytest
 
-    with pytest.raises(RuntimeError, match="no API key for STT openai:gpt-4o-mini-transcribe"):
+    with pytest.raises(RuntimeError, match="语音转文字 openai:gpt-4o-mini-transcribe 没有 API 密钥"):
         _stt_capture(monkeypatch, "openai:gpt-4o-mini-transcribe")
 
 
@@ -377,7 +377,7 @@ def test_deepseek_stt_refuses_audio_over_its_cap_before_sending(monkeypatch):
                 rec = stt_mod.make_stt("deepseek:asr", Config())
                 assert await rec.transcribe(silence(120), RATE) == "ok"  # exactly the cap is fine
                 with pytest.raises(
-                    stt_mod.AudioTooLong, match="at most 120 s at a time; this was 121 s, so nothing was sent"
+                    stt_mod.AudioTooLong, match="每次最多 120 秒；这次是 121 秒，因此没有发送任何内容"
                 ):
                     await rec.transcribe(silence(120.5), RATE)
 

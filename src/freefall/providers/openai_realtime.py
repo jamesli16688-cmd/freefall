@@ -104,12 +104,12 @@ class OpenAIRealtime:
                     self.timing.mark_token()
                     yield event["delta"]
                 elif event["type"] == "error":
-                    raise ProviderError(f"Realtime error: {event['error'].get('code')}")
+                    raise ProviderError(f"Realtime 错误：{event['error'].get('code')}")
                 elif event["type"] == "response.done":
                     self.timing.mark_done()
                     status = event["response"]["status"]
                     if status != "completed":
-                        raise ProviderError(f"Realtime response: {status}")
+                        raise ProviderError(f"Realtime 响应：{status}")
                     return
 
 

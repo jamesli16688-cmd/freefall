@@ -108,7 +108,7 @@ def test_signed_manifest_cannot_downgrade(gh, feed_dir, key):
     old = (json.dumps(manifest_for("0.1.0", {"macos-arm64": DMG})) + "\n").encode()
     d = release(feed_dir, "0.3.0", priv, manifest=old)
     assert d.exists()
-    with pytest.raises(UpdateError, match="v0.1.0, not v0.3.0"):
+    with pytest.raises(UpdateError, match="v0.1.0，不是 v0.3.0"):
         update.check("0.2.0", "macos-arm64", feed(gh, keys))
 
 
@@ -123,7 +123,7 @@ def test_no_build_for_platform(gh, feed_dir, key):
 def test_invalid_signature_refused(gh, feed_dir, key):
     priv, keys = key
     release(feed_dir, "0.3.0", priv, signature=b"bm90IGEgc2lnbmF0dXJl\n")
-    with pytest.raises(UpdateError, match="signature is not readable"):
+    with pytest.raises(UpdateError, match="签名无法读取"):
         update.check("0.2.0", "macos-arm64", feed(gh, keys))
 
 
@@ -132,7 +132,7 @@ def test_tampered_manifest_refused(gh, feed_dir, key):
     d = release(feed_dir, "0.3.0", priv)
     m = (d / "freefall-update.json").read_bytes()
     (d / "freefall-update.json").write_bytes(m.replace(hashlib.sha256(DMG).hexdigest().encode(), b"0" * 64))
-    with pytest.raises(UpdateError, match="not signed by Freefall"):
+    with pytest.raises(UpdateError, match="不是用 Freefall 的更新密钥签名"):
         update.check("0.2.0", "macos-arm64", feed(gh, keys))
 
 
@@ -142,7 +142,7 @@ def test_wrong_key_refused(gh, feed_dir, key, tmp_path):
     other = tmp_path / "other.json"
     other.write_text(keys_json(other_pub))
     release(feed_dir, "0.3.0", priv)
-    with pytest.raises(UpdateError, match="not signed by Freefall"):
+    with pytest.raises(UpdateError, match="不是用 Freefall 的更新密钥签名"):
         update.check("0.2.0", "macos-arm64", feed(gh, other))
 
 
@@ -165,7 +165,7 @@ def test_empty_or_missing_key_list_means_no_verified_updates_and_no_request(gh, 
     out = update.check("0.2.0", "macos-arm64", feed(gh, keys))
     assert out["status"] == "no_key"
     assert gh.requests == []  # nothing could be verified, so nothing was asked
-    with pytest.raises(UpdateError, match="no update key"):
+    with pytest.raises(UpdateError, match="没有更新密钥"):
         update.download("0.2.0", tmp_path / "dl", "macos-arm64", feed(gh, keys))
 
 
@@ -176,7 +176,7 @@ def test_shipped_key_file_is_valid():
 def test_damaged_key_file_refused(tmp_path):
     bad = tmp_path / "bad.json"
     bad.write_text(json.dumps({"schema": 1, "keys": [{"id": "x", "ed25519": "AAAA"}]}))
-    with pytest.raises(UpdateError, match="not an Ed25519"):
+    with pytest.raises(UpdateError, match="不是 Ed25519 公钥"):
         update.load_keys(bad)
 
 
@@ -203,7 +203,7 @@ def _m(**changes):
     ],
 )
 def test_manifest_schema_is_strict(raw):
-    with pytest.raises(UpdateError, match="manifest is not valid"):
+    with pytest.raises(UpdateError, match="更新清单无效"):
         update.parse_manifest(raw)
 
 
@@ -241,7 +241,7 @@ def test_size_over_cap_refused_and_deleted(gh, feed_dir, key, tmp_path):
     d = release(feed_dir, "0.3.0", priv)
     (d / "Freefall-macOS.dmg").write_bytes(DMG + b"more")
     out_dir = tmp_path / "dl"
-    with pytest.raises(UpdateError, match="larger than the signed manifest"):
+    with pytest.raises(UpdateError, match="比已签名清单所说的更大"):
         update.download("0.2.0", out_dir, "macos-arm64", feed(gh, keys))
     assert list(out_dir.iterdir()) == []
 
@@ -250,7 +250,7 @@ def test_short_download_refused(gh, feed_dir, key, tmp_path):
     priv, keys = key
     d = release(feed_dir, "0.3.0", priv)
     (d / "Freefall-macOS.dmg").write_bytes(DMG[:-10])
-    with pytest.raises(UpdateError, match="stopped early"):
+    with pytest.raises(UpdateError, match="下载提前中断"):
         update.download("0.2.0", tmp_path / "dl", "macos-arm64", feed(gh, keys))
 
 
@@ -258,7 +258,7 @@ def test_redirect_to_foreign_host_refused(gh, feed_dir, key, tmp_path):
     priv, keys = key
     release(feed_dir, "0.3.0", priv)
     gh.redirects["Freefall-macOS.dmg"] = "http://127.0.0.2:9/evil.dmg"
-    with pytest.raises(UpdateError, match="Refused a download from http://127.0.0.2:9"):
+    with pytest.raises(UpdateError, match="已拒绝从 http://127.0.0.2:9 下载"):
         update.download("0.2.0", tmp_path / "dl", "macos-arm64", feed(gh, keys))
     gh.redirects["Freefall-macOS.dmg"] = "https://evil.example.com/x.dmg"
     with pytest.raises(UpdateError, match="evil.example.com"):
@@ -278,7 +278,7 @@ def test_timeout(gh, feed_dir, key):
     priv, keys = key
     release(feed_dir, "0.3.0", priv)
     gh.delay = 1.0
-    with pytest.raises(UpdateError, match="did not answer"):
+    with pytest.raises(UpdateError, match="没有响应"):
         update.check("0.2.0", "macos-arm64", feed(gh, keys), timeout=0.2)
 
 
@@ -309,7 +309,7 @@ def test_requests_carry_no_cookies_auth_or_body(gh, feed_dir, key, tmp_path, mon
     ],
 )
 def test_real_feed_allows_only_github_https(url):
-    with pytest.raises(UpdateError, match="Refused"):
+    with pytest.raises(UpdateError, match="已拒绝"):
         Feed().check_url(url)
 
 
@@ -392,7 +392,7 @@ def test_cli_error_is_json_with_exit_1(gh, feed_dir, key, monkeypatch, capsys):
     monkeypatch.setenv(update.TEST_KEYS_ENV, str(keys))
     assert main(["update", "check", "--json", "--current", "0.2.0", "--platform", "macos-arm64"]) == 1
     out = json.loads(capsys.readouterr().out)
-    assert out["status"] == "error" and "not signed" in out["error"]
+    assert out["status"] == "error" and "不是用 Freefall 的更新密钥签名" in out["error"]
 
 
 def test_cli_parser_has_update():

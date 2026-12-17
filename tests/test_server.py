@@ -254,7 +254,7 @@ def test_wire_gate_still_asks_in_live_modes_with_risk_check_off(mode):
         gate.confirm = confirm
         verdict = asyncio.run(gate.check(parse_line("click 10 10")))
         assert decider.calls and asked == ["click 10 10"]
-        assert verdict.action == "deny" and "not confirmed" in verdict.reason
+        assert verdict.action == "deny" and "未确认" in verdict.reason
     finally:
         s.tasks.close()
 
@@ -588,7 +588,7 @@ def test_missing_speech_key_names_the_configured_vendor(monkeypatch, stt, label)
             await ws.send(HEADER.pack(2, 0, 1) + b"\x00\x10\x00\xf0" * 40)
             await send(ws, "input.audio.end")
             message = (await until(ws, "error", code="audio"))["message"]
-            assert message == f"Voice needs an API key for {label}. You can still type."
+            assert message == f"语音需要 {label} 的 API 密钥。你仍可打字输入。"
 
     asyncio.run(run())
 
@@ -614,8 +614,8 @@ def test_push_to_talk_over_the_cap_says_so_and_sends_nothing(monkeypatch):
             await send(ws, "input.audio.end")
             message = (await until(ws, "error", code="audio"))["message"]
             assert message == (
-                "That push to talk ran past 120 s, the most Freefall transcribes at a time. "
-                "Nothing was sent. Say it in shorter parts, or type it."
+                "这次按键说话超过了 120 秒，这是 Freefall 每次转写的上限。"
+                "没有发送任何内容。请分段说短些，或打字输入。"
             )
             # The next push to talk works again.
             assert not s.audio_overflow and not s.audio

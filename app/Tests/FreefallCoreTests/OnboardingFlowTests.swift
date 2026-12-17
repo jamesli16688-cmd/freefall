@@ -18,7 +18,7 @@ private func apply(_ f: inout OnboardingFlow, _ m: Move, _ facts: OnboardingFlow
 @Test func onboardingOrderMatchesTheSevenScreens() {
     #expect(OnboardingStep.allCases == [.welcome, .model, .share, .permissions, .voice, .modes, .firstTry])
     #expect(OnboardingStep.allCases.filter(\.isGate) == [.share, .permissions])
-    #expect(OnboardingFlow(step: .share).position == "Step 3 of 7")
+    #expect(OnboardingFlow(step: .share).position == "第 3 步，共 7 步")
 }
 
 @Test func continueStopsAtTheDisclosureUntilConsent() {

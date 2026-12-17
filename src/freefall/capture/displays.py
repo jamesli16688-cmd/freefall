@@ -74,7 +74,7 @@ def pick_display(index: int = 0) -> DisplayGeometry:
     """index 0 = display under the cursor; 1..N = sorted list (main first)."""
     displays = list_displays()
     if not displays:
-        raise RuntimeError("no active display: the screen is asleep or locked, wake it and retry")
+        raise RuntimeError("没有活动显示器：屏幕已休眠或锁定，请唤醒后重试")
     if index > 0:
         return displays[min(index, len(displays)) - 1]
     x, y = cursor_position()

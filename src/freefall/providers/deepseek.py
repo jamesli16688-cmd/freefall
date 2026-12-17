@@ -23,7 +23,7 @@ class DeepSeekProvider(OpenAICompatibleProvider):
 
     def headers(self) -> dict[str, str]:
         if not self._key:
-            raise ProviderError("no DeepSeek API key (set DEEPSEEK_API_KEY)")
+            raise ProviderError("没有 DeepSeek API 密钥（请设置 DEEPSEEK_API_KEY）")
         return super().headers()
 
     def payload(self, messages: list[Message], images: Sequence[Frame], max_tokens: int) -> dict:

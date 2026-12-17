@@ -71,14 +71,14 @@ def test_removing_the_last_app_deletes_the_file(store):
 def test_caps_on_apps_lines_and_length(store):
     for i in range(MAX_APPS):
         store.add(f"App {i}", "note")
-    with pytest.raises(AppNotesError, match="at most"):
+    with pytest.raises(AppNotesError, match="最多为"):
         store.add("One too many", "note")
     for i in range(MAX_LINES - 1):
         store.add("App 0", f"another {i}")
-    with pytest.raises(AppNotesError, match=f"already has {MAX_LINES} notes"):
+    with pytest.raises(AppNotesError, match=f"已有 {MAX_LINES} 条备注"):
         store.add("App 0", "one more")
     store.add("App 1", "x" * MAX_CHARS)
-    with pytest.raises(AppNotesError, match="characters"):
+    with pytest.raises(AppNotesError, match="个字符"):
         store.add("App 1", "x" * (MAX_CHARS + 1))
 
 
@@ -114,7 +114,7 @@ def test_a_broken_file_means_no_notes_and_is_never_overwritten(store):
     store.path.parent.mkdir(parents=True)
     store.path.write_text("{not json", encoding="utf-8")
     assert store.for_app("Mail") is None
-    with pytest.raises(AppNotesError, match="cannot read"):
+    with pytest.raises(AppNotesError, match="无法读取"):
         store.add("Mail", MAIL_NOTE)
     assert store.path.read_text(encoding="utf-8") == "{not json"
 
@@ -263,29 +263,29 @@ def test_cli_adds_lists_removes_and_clears_notes(cli, tmp_path):
     assert "Mail:" not in cli("list")[1]
     assert cli("remove", "Mail")[0] == 1
     assert cli("clear")[0] == 0
-    assert "no app notes yet" in cli()[1]
+    assert "还没有 App 备注" in cli()[1]
     assert not (tmp_path / "data" / "app-notes.json").exists()
 
 
 def test_cli_names_the_app_as_stored_not_as_typed(cli):
     cli("add", "Mail", MAIL_NOTE)
     code, out, _ = cli("add", "mail.app", "Never send without asking")
-    assert code == 0 and out.strip() == "Mail: 2 of 5 notes"
+    assert code == 0 and out.strip() == "Mail：2 / 5 条备注"
     code, out, _ = cli("remove", "MAIL")
-    assert code == 0 and out.strip() == "removed the notes for Mail"
+    assert code == 0 and out.strip() == "已删除 Mail 的备注"
 
 
 def test_cli_reports_a_refused_note(cli):
     code, _, err = cli("add", "Mail", "x" * (MAX_CHARS + 1))
-    assert code == 2 and "error:" in err
+    assert code == 2 and "错误：" in err
 
 
 def test_cli_confirmations_name_the_stored_app(cli):
     # A French Mac reports Mail as Courrier: the notes are kept under the
     # name first written, and later spellings land on it.
-    assert cli("add", "Courrier", MAIL_NOTE)[1] == "Courrier: 1 of 5 notes\n"
-    assert cli("add", "courrier.app", "Reply in French")[1] == "Courrier: 2 of 5 notes\n"
-    assert cli("remove", "COURRIER")[1] == "removed the notes for Courrier\n"
+    assert cli("add", "Courrier", MAIL_NOTE)[1] == "Courrier：1 / 5 条备注\n"
+    assert cli("add", "courrier.app", "Reply in French")[1] == "Courrier：2 / 5 条备注\n"
+    assert cli("remove", "COURRIER")[1] == "已删除 Courrier 的备注\n"
 
 
 def test_cli_json_for_the_app(cli):
@@ -297,12 +297,12 @@ def test_cli_json_for_the_app(cli):
     assert got["enabled"] is True and got["error"] is None
     code, out, _ = cli("--json", "add", "Courrier.app", "x" * (MAX_CHARS + 1))
     got = json.loads(out)
-    assert code == 1 and not got["ok"] and "at most" in got["error"] and got["apps"] == {"courrier": [MAIL_NOTE]}
+    assert code == 1 and not got["ok"] and "最多" in got["error"] and got["apps"] == {"courrier": [MAIL_NOTE]}
     assert json.loads(cli("--json")[1])["apps"] == {"courrier": [MAIL_NOTE]}
     code, out, _ = cli("--json", "remove", "Courrier")
     assert code == 0 and json.loads(out)["app"] == "courrier" and json.loads(out)["apps"] == {}
     code, out, _ = cli("--json", "remove", "Courrier")
-    assert code == 1 and json.loads(out)["error"] == "no notes for Courrier"
+    assert code == 1 and json.loads(out)["error"] == "Courrier 没有备注"
 
 
 def test_a_working_folder_config_cannot_turn_notes_back_on(tmp_path, monkeypatch, capsys):
@@ -315,7 +315,7 @@ def test_a_working_folder_config_cannot_turn_notes_back_on(tmp_path, monkeypatch
     (tmp_path / "freefall.toml").write_text("max_turns = 3\napp_notes = true\n", encoding="utf-8")
     cfg = config.load_config()
     assert cfg.max_turns == 3 and cfg.app_notes is False
-    assert "ignoring app_notes" in capsys.readouterr().err
+    assert "中的 app_notes" in capsys.readouterr().err
     # An explicit --config path keeps full trust.
     assert config.load_config(tmp_path / "freefall.toml").app_notes is True
 
@@ -323,7 +323,7 @@ def test_a_working_folder_config_cannot_turn_notes_back_on(tmp_path, monkeypatch
 # ------------------------------------------------------- review hardening (#110)
 def test_an_exact_duplicate_note_is_refused_but_other_case_is_a_new_note(store):
     store.add("Mail", MAIL_NOTE)
-    with pytest.raises(AppNotesError, match="already has that note"):
+    with pytest.raises(AppNotesError, match="已有这条备注"):
         store.add("mail.app", MAIL_NOTE)
     assert store.add("Mail", MAIL_NOTE.upper())[1] == [MAIL_NOTE, MAIL_NOTE.upper()]
 
@@ -399,7 +399,7 @@ def test_cli_json_says_plainly_when_the_config_is_broken(tmp_path, capsys):
     code = main(["notes", "--config", str(broken), "--json", "list"])
     got = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert code == 2 and not got["ok"] and got["apps"] == {}
-    assert got["error"].startswith("The brain's config file has an error")
+    assert got["error"].startswith("核心服务的配置文件有误")
 
 
 def test_cli_hints_when_macos_shows_the_app_under_another_name(cli, monkeypatch):
@@ -407,8 +407,8 @@ def test_cli_hints_when_macos_shows_the_app_under_another_name(cli, monkeypatch)
 
     monkeypatch.setattr(cli_module, "_running_apps", lambda: [("Mail.app", "Courrier"), ("Safari.app", "Safari")])
     code, out, err = cli("add", "Mail", MAIL_NOTE)
-    assert code == 0 and out == "Mail: 1 of 5 notes\n"
-    assert 'macOS shows this app as "Courrier"' in err and 'freefall notes add "Courrier"' in err
+    assert code == 0 and out == "Mail：1 / 5 条备注\n"
+    assert 'macOS 在此把这个 App 显示为 "Courrier"' in err and 'freefall notes add "Courrier"' in err
     assert cli("add", "Safari", "Use private windows")[2] == ""  # shown as typed: no hint
     assert cli("add", "Courrier", MAIL_NOTE)[2] == ""
 
@@ -478,7 +478,7 @@ def test_a_windows_lock_held_too_long_is_a_plain_error(tmp_path, monkeypatch):
     monkeypatch.setattr(module, "fcntl", None)
     monkeypatch.setattr(module, "msvcrt", fake)
     monkeypatch.setattr(module, "LOCK_WAIT_S", 0.05)
-    with pytest.raises(AppNotesError, match="kept the per-app notes locked"):
+    with pytest.raises(AppNotesError, match="一直锁着按 App 的备注"):
         AppNotes.in_data_dir(tmp_path).add("Mail", "Sign with Sam")
 
 

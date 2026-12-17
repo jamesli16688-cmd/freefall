@@ -55,9 +55,9 @@ def test_install_downloads_a_pinned_revision_and_reports_progress(files):
 
 
 def test_a_wrong_or_failed_download_never_looks_installed(files):
-    with pytest.raises(local_speech.LocalSpeechError, match="not the expected"):
+    with pytest.raises(local_speech.LocalSpeechError, match="不是预期的文件"):
         local_speech.install(SPEC, http=web({**files, "a.onnx": b"x" * 5000}))
-    with pytest.raises(local_speech.LocalSpeechError, match="Download failed"):
+    with pytest.raises(local_speech.LocalSpeechError, match="下载失败"):
         local_speech.install(SPEC, http=web({"a.onnx": files["a.onnx"]}))
     assert not local_speech.installed(SPEC) and not list(local_speech.model_dir(SPEC).glob("*.part"))
 
@@ -87,7 +87,7 @@ def test_speech_model_command(files, monkeypatch, capsys):
     assert main(["speech-model", "status"]) == 0 and capsys.readouterr().out == "unavailable\n"
     assert (
         main(["speech-model", "install", SPEC]) == 1
-        and "error On-device speech needs Python 3.12" in capsys.readouterr().out
+        and "error 设备端语音需要 Python 3.12" in capsys.readouterr().out
     )
 
 
@@ -114,7 +114,7 @@ def test_without_the_extra_install_says_so_and_installs_nothing(files, no_extra,
     monkeypatch.setattr(local_speech, "install", lambda *a: pytest.fail("downloaded a model that cannot run"))
     assert main(["speech-model", "install", SPEC]) == 1
     out = capsys.readouterr().out
-    assert out.startswith("error On-device speech is not part of this brain") and "make app" in out
+    assert out.startswith("error 设备端语音不包含在此核心服务中") and "make app" in out
 
 
 def test_nothing_installs_python_packages_at_runtime():
@@ -161,7 +161,7 @@ def test_no_brain_code_runs_an_installer():
 
 
 def test_a_missing_extra_is_explained(files, no_extra, capsys):
-    with pytest.raises(local_speech.LocalSpeechError, match="not part of this brain .the local-stt extra."):
+    with pytest.raises(local_speech.LocalSpeechError, match="不包含在此核心服务中（local-stt 扩展）"):
         local_speech._run(SPEC, b"")
     assert main(["run", "--voice-file", "x.wav", "--stt", SPEC, "--provider", "fake:demo"]) == 2
 

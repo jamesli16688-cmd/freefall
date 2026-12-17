@@ -129,15 +129,15 @@ def test_doctor_without_posix_ownership_checks(tmp_path, monkeypatch):
     assert chatgpt.find_codex() is None
     assert chatgpt.trusted_executable(exe) is None
     line, fix = chatgpt_plan_check(Config(provider="fake:demo"), status=unexpected_status)
-    assert "lookup skipped" in line and "ownership" in line and "not found" not in line
+    assert "已跳过 Codex CLI 查找" in line and "所有权" in line and "not found" not in line
     assert fix is None
     cfg = Config(provider="codex:", codex_bin=str(exe))
     assert chatgpt.find_codex(cfg) is None
     selected_line, fix = chatgpt_plan_check(cfg, status=unexpected_status)
     assert selected_line == line
-    assert fix and "Choose another provider" in fix and "could not find" not in fix
+    assert fix and "请选择其他供应商" in fix and "could not find" not in fix
     assert chatgpt_plan_check(Config(provider="chatgpt:"), status=unexpected_status) == (line, fix)
-    with pytest.raises(ProviderError, match="ownership"):
+    with pytest.raises(ProviderError, match="所有权"):
         collect(get_provider("codex:", cfg))
 
 
@@ -221,7 +221,7 @@ def test_doctor_with_a_hostile_path_runs_nothing(tmp_path, monkeypatch):
     exe.chmod(0o755)
     monkeypatch.chdir(work)
     monkeypatch.setattr(chatgpt, "_candidate_dirs", lambda home: [])  # exercise only PATH
-    expected = "lookup skipped" if chatgpt.ownership_issue() else "not found"
+    expected = "已跳过 Codex CLI 查找" if chatgpt.ownership_issue() else "未找到 Codex CLI"
     for path in [".", ""]:
         monkeypatch.setenv("PATH", path)
         monkeypatch.delenv("FREEFALL_CODEX_BIN", raising=False)
@@ -255,24 +255,24 @@ def test_login_status_runs_only_the_cli(codex):
 def test_doctor_reports_presence_and_sign_in_without_tokens(codex):
     cfg = Config(provider="chatgpt:", codex_bin=codex.exe)
     line, fix = chatgpt_plan_check(cfg)
-    assert "signed in with ChatGPT" in line and codex.exe in line and fix is None
+    assert "已用 ChatGPT 登录" in line and codex.exe in line and fix is None
     codex.mode("api-key")
     line, _ = chatgpt_plan_check(cfg)
-    assert "API key" in line and "sk-" not in line and "1234" not in line  # the CLI's masked key is never echoed
+    assert "API 密钥" in line and "sk-" not in line and "1234" not in line  # the CLI's masked key is never echoed
     codex.mode("signed-out")
     line, fix = chatgpt_plan_check(cfg)
-    assert "not signed in" in line and "codex login" in fix
+    assert "未登录" in line and "codex login" in fix
 
 
 @pytest.mark.parametrize("provider", ["fake:demo", "chatgpt:", "codex:"])
 def test_doctor_missing_cli_with_ownership_checks(monkeypatch, provider):
     monkeypatch.setattr(chatgpt, "ownership_issue", lambda: None)
     line, fix = chatgpt_plan_check(Config(provider=provider), find=lambda cfg: None, status=unexpected_status)
-    assert "Codex CLI not found" in line and "ownership" not in line
+    assert "未找到 Codex CLI" in line and "ownership" not in line
     if provider == "fake:demo":
         assert fix is None
     else:
-        assert fix == chatgpt.INSTALL_HINT and "Install it yourself" in fix and "never" not in fix
+        assert fix == chatgpt.INSTALL_HINT and "请自行安装" in fix and "never" not in fix
 
 
 def test_chatgpt_needs_no_api_key_and_no_model():
@@ -284,7 +284,7 @@ def test_chatgpt_needs_no_api_key_and_no_model():
 
 def test_missing_cli_fails_with_plain_words():
     p = get_provider("chatgpt:", Config(codex_bin="/nonexistent/codex"))
-    with pytest.raises(ProviderError, match="could not find a trusted Codex CLI"):
+    with pytest.raises(ProviderError, match="找不到可信的 Codex CLI"):
         collect(p)
 
 
@@ -336,7 +336,7 @@ def test_plugin_servers_seen_without_the_disable_flags_would_break_the_launch(co
 
 def test_a_codex_that_cannot_turn_off_the_shell_is_refused(codex, monkeypatch):
     codex.mode("no-shell-feature")
-    with pytest.raises(ProviderError, match="cannot turn off shell_tool"):
+    with pytest.raises(ProviderError, match="无法关闭 shell_tool"):
         chatgpt.launch_argv(codex.exe)
 
 
@@ -353,9 +353,9 @@ def test_mcp_server_names_that_cannot_be_turned_off_are_refused():
 @pytest.mark.parametrize("mode", ["mcp-list-fails", "mcp-list-garbage"])
 def test_mcp_list_that_cannot_be_read_stops_the_launch(codex, monkeypatch, mode):
     codex.mode(mode)
-    with pytest.raises(ProviderError, match="could not list Codex MCP servers"):
+    with pytest.raises(ProviderError, match="无法列出 Codex MCP 服务器"):
         chatgpt.launch_argv(codex.exe)
-    with pytest.raises(ProviderError, match="could not list Codex MCP servers"):
+    with pytest.raises(ProviderError, match="无法列出 Codex MCP 服务器"):
         collect(provider_for(codex))
     assert not any(e.get("argv", [None])[0] == "app-server" for e in codex.entries())  # never started
 
@@ -384,8 +384,8 @@ def test_mcp_names_are_all_or_nothing(stdout, rc):
 @pytest.mark.parametrize(
     "mode,match",
     [
-        ("mcp-still-on", "'plugin-server' is still on"),
-        ("mcp-status-unsupported", "could not confirm that Codex MCP servers are off"),
+        ("mcp-still-on", "'plugin-server' 仍开启"),
+        ("mcp-status-unsupported", "无法确认 Codex MCP 服务器已关闭"),
     ],
 )
 def test_app_server_must_prove_no_mcp_server_is_on(codex, monkeypatch, mode, match):
@@ -543,7 +543,7 @@ def test_any_other_tool_stops_the_step_and_interrupts_codex(item):
         await t.from_codex.put(note("item/started", item=item))
 
     async def consume(p):
-        with pytest.raises(ProviderError, match="does not allow"):
+        with pytest.raises(ProviderError, match="不允许"):
             async for _ in p.stream(MSGS):
                 pass
         await asyncio.sleep(0.05)  # let the fire-and-forget interrupt go out
@@ -557,7 +557,7 @@ def test_approval_requests_are_cancelled():
         await t.from_codex.put({"id": 9, **note("item/commandExecution/requestApproval", itemId="c", command="rm")})
 
     async def consume(p):
-        with pytest.raises(ProviderError, match="does not allow"):
+        with pytest.raises(ProviderError, match="不允许"):
             async for _ in p.stream(MSGS):
                 pass
 
@@ -614,7 +614,7 @@ def test_stub_process_round_trip_is_locked_down_on_the_wire(codex):
 
 def test_signed_out_codex_fails_with_the_sign_in_hint(codex, monkeypatch):
     codex.mode("signed-out")
-    with pytest.raises(ProviderError, match="not signed in.*codex login"):
+    with pytest.raises(ProviderError, match="未登录.*codex login"):
         collect(provider_for(codex))
 
 
@@ -635,7 +635,7 @@ def test_a_hung_turn_times_out_and_is_interrupted(codex, monkeypatch):
 
     async def go():
         try:
-            with pytest.raises(ProviderError, match="longer than"):
+            with pytest.raises(ProviderError, match="耗时超过"):
                 async for _ in p.stream(MSGS):
                     pass
             await asyncio.sleep(0.3)

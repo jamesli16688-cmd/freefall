@@ -25,7 +25,7 @@ def test_replay_rejects_a_bom_anywhere_but_byte_zero(tmp_path, capsys, prefix, l
     path = tmp_path / "invalid.jsonl"
     path.write_bytes(prefix + BOM_UTF8 + b'{"type":"session"}\n')
     assert main(["replay", str(path)]) == 1
-    assert f"line {line}: invalid JSON record" in capsys.readouterr().err
+    assert f"第 {line} 行：JSON 记录无效" in capsys.readouterr().err
 
 
 def test_replay_bom_before_blank_line_preserves_partial_tail_diagnostic(tmp_path, capsys):
@@ -34,4 +34,4 @@ def test_replay_bom_before_blank_line_preserves_partial_tail_diagnostic(tmp_path
     assert main(["replay", str(path)]) == 1
     captured = capsys.readouterr()
     assert "provider=fake:demo" in captured.out
-    assert "line 3: invalid UTF-8" in captured.err and "showing complete records only" in captured.err
+    assert "第 3 行：UTF-8 无效" in captured.err and "只显示完整记录" in captured.err

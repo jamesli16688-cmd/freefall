@@ -37,7 +37,7 @@ def socket_path(port):
         directory.chmod(0o700)
         info = directory.stat()
     if info.st_uid != os.getuid() or info.st_mode & 0o077:
-        raise PermissionError("~/.freefall must be private (0700)")
+        raise PermissionError("~/.freefall 必须是私有的（0700）")
     return directory / f"control-{port}.sock"
 
 
@@ -81,7 +81,7 @@ class Hub:
                     await s.emit(
                         "error",
                         code="bad_event",
-                        message="Invalid event or busy session",
+                        message="事件无效或会话正忙",
                     )
         except (ValueError, TypeError, KeyError, IndexError, RecursionError, TimeoutError):
             await ws.close(1008, "invalid session.create or missing consent")
@@ -101,13 +101,13 @@ class Hub:
             if not self.sessions:
                 result = {"offline": True}
             elif len(self.sessions) > 1:
-                raise ValueError("connect only one app for MCP control")
+                raise ValueError("MCP 控制只能连接一个 App")
             else:
                 result = {"value": await next(iter(self.sessions)).call(**req)}
         except ValueError as exc:
             result = {"error": str(exc)}
         except Exception:
-            result = {"error": "control request failed"}
+            result = {"error": "控制请求失败"}
         try:
             writer.write(json.dumps(result).encode() + b"\n")
             await writer.drain()

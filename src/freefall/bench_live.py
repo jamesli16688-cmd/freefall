@@ -100,7 +100,7 @@ def make_wav(text: str, out: Path) -> Path:
 def read_wav(path: Path) -> tuple[bytes, int]:
     with wave.open(str(path)) as w:
         if w.getsampwidth() != 2 or w.getnchannels() != 1:
-            raise ValueError("need 16-bit mono WAV")
+            raise ValueError("需要 16 位单声道 WAV")
         return w.readframes(w.getnframes()), w.getframerate()
 
 
@@ -190,7 +190,7 @@ class Bench:
             out, _ = await p.communicate()
             xy = out.decode(errors="replace").split()
             if p.returncode != 0 or len(xy) != 2 or not all(v.isascii() and v.isdecimal() for v in xy):
-                raise RuntimeError(f"calibration failed: no FixtureApp coordinates for {ident}")
+                raise RuntimeError(f"校准失败：没有 {ident} 的 FixtureApp 坐标")
             return " ".join(xy)
 
         await self.fixture_up()
@@ -210,11 +210,11 @@ class Bench:
             stderr=asyncio.subprocess.DEVNULL,
         )
         if await p.wait() != 0:
-            raise RuntimeError("calibration failed: the native client could not prepare FixtureApp")
+            raise RuntimeError("校准失败：原生客户端无法准备 FixtureApp")
         await asyncio.sleep(0.5)
         # Probe.act can print command failures without exiting nonzero.
         if await self.read_label("result-label") != EXPECT_SEARCH:
-            raise RuntimeError("calibration failed: FixtureApp did not show the expected search result")
+            raise RuntimeError("校准失败：FixtureApp 没有显示预期的搜索结果")
         field = await locate("search-field", in_app_frame=True)
         second = await locate("result-2", in_app_frame=True)
         return [f'click {field}\ntype "Jev"\npress enter\n', f'click {second}\ndone "opened the second result"\n']
@@ -236,7 +236,7 @@ class Bench:
             await asyncio.sleep(0.25)
             if (await self.read_label("opened-label")) == "Nothing opened":
                 return
-        raise RuntimeError("FixtureApp did not come up (Accessibility permission for this terminal?)")
+        raise RuntimeError("FixtureApp 没有启动（此终端的辅助功能权限？）")
 
     def client_args(self, client: str = "headless") -> list[str]:
         args = [
@@ -258,7 +258,7 @@ class Bench:
         if client == "overlay":
             args.append("--overlay")  # the companion the app shows, flying to each action
         elif client not in CLIENTS:
-            raise ValueError(f"unknown client {client!r} ({', '.join(CLIENTS)})")
+            raise ValueError(f"未知客户端 {client!r}（{', '.join(CLIENTS)}）")
         return args
 
     async def client_up(self, log_path: Path, client: str = "headless"):
@@ -285,9 +285,9 @@ class Bench:
         fh.close()
         if "no capturable window" in log_path.read_text(encoding="utf-8", errors="replace"):
             raise RuntimeError(
-                "FixtureApp is not on screen (another Space?): the client captures nothing, so the bench cannot run"
+                "FixtureApp 不在屏幕上（在另一个桌面空间？）：客户端捕获不到任何内容，基准测试无法运行"
             )
-        raise RuntimeError(f"freefall did not connect or send frames (see {log_path})")
+        raise RuntimeError(f"freefall 没有连接或发送画面（见 {log_path}）")
 
     async def stream_audio(self, s, pcm: bytes, rate: int, *, tail_s: float, stop: asyncio.Event) -> None:
         """Send the WAV in 40 ms chunks at real-time pace, then silence."""
@@ -492,7 +492,7 @@ async def assert_private(s):
 
     els = await s.ax_query() or []
     if not els or not s.ax_windows or not s.ax_frame:
-        raise RuntimeError("no FixtureApp elements or windows over AX; refusing to send frames")
+        raise RuntimeError("AX 上没有 FixtureApp 元素或窗口；拒绝发送画面")
     guard = FrameGuard(s.ax_windows, size=tuple(s.ax_frame))
     s.frame_guard = guard  # installed first, so no frame slips in between
     held = s.ring.latest(64)
@@ -572,32 +572,32 @@ def _columns(results: list[RunResult]) -> list[str]:
 
 def table(results: list[RunResult]) -> str:
     rows = [
-        ("Runs verified (success rate)", success_rate),
-        ("Speech end -> first action (ms), median / p95 (n)", lambda rs: spread(r.end_to_first_ms for r in rs)),
-        ("Speech start -> first action (ms), median / p95 (n)", lambda rs: spread(r.start_to_first_ms for r in rs)),
-        ("First action -> verified (ms), median / p95 (n)", lambda rs: spread(r.action_to_verified_ms for r in rs)),
-        ("Speech end -> verified (ms), median / p95 (n)", lambda rs: spread(r.end_to_verified_ms for r in rs)),
-        ("First action: capture -> model response (ms)", lambda rs: spread(r.frame_to_decided_ms for r in rs)),
-        ("First action: model response -> input posted (ms)", lambda rs: spread(r.decided_to_posted_ms for r in rs)),
-        ("First action: input posted -> result back (ms)", lambda rs: spread(r.posted_to_acked_ms for r in rs)),
-        ("Frames to the model per minute", lambda rs: _fmt(median(r.frames_per_min for r in rs), 1)),
-        ("Model calls (tool calls / planner turns)", lambda rs: _fmt(median(r.model_calls for r in rs), 1)),
-        ("Decisions calls", lambda rs: _fmt(median(r.decisions for r in rs), 1)),
-        ("Cost per run (USD, paid-tier prices)", lambda rs: _fmt(median(r.cost_usd for r in rs), 4)),
-        ("Cost per active minute (USD)", lambda rs: _fmt(median(r.cost_per_min for r in rs), 4)),
-        ("Frames checked by the guard (total)", lambda rs: str(sum(r.guard_passed + r.guard_blocked for r in rs))),
-        ("Frames held by the guard, new size (total)", lambda rs: str(sum(r.guard_held for r in rs))),
-        ("Frames blocked by the guard (total)", lambda rs: str(sum(r.guard_blocked for r in rs))),
+        ("已验证运行（成功率）", success_rate),
+        ("语音结束 -> 首个动作 (ms)，中位数 / p95 (n)", lambda rs: spread(r.end_to_first_ms for r in rs)),
+        ("语音开始 -> 首个动作 (ms)，中位数 / p95 (n)", lambda rs: spread(r.start_to_first_ms for r in rs)),
+        ("首个动作 -> 已验证 (ms)，中位数 / p95 (n)", lambda rs: spread(r.action_to_verified_ms for r in rs)),
+        ("语音结束 -> 已验证 (ms)，中位数 / p95 (n)", lambda rs: spread(r.end_to_verified_ms for r in rs)),
+        ("首个动作：捕获 -> 模型响应 (ms)", lambda rs: spread(r.frame_to_decided_ms for r in rs)),
+        ("首个动作：模型响应 -> 输入已发送 (ms)", lambda rs: spread(r.decided_to_posted_ms for r in rs)),
+        ("首个动作：输入已发送 -> 结果返回 (ms)", lambda rs: spread(r.posted_to_acked_ms for r in rs)),
+        ("每分钟发给模型的画面数", lambda rs: _fmt(median(r.frames_per_min for r in rs), 1)),
+        ("模型调用（工具调用 / 规划轮次）", lambda rs: _fmt(median(r.model_calls for r in rs), 1)),
+        ("Decisions 调用", lambda rs: _fmt(median(r.decisions for r in rs), 1)),
+        ("每次运行成本（USD，付费档价格）", lambda rs: _fmt(median(r.cost_usd for r in rs), 4)),
+        ("每活跃分钟成本（USD）", lambda rs: _fmt(median(r.cost_per_min for r in rs), 4)),
+        ("守卫检查的画面（总计）", lambda rs: str(sum(r.guard_passed + r.guard_blocked for r in rs))),
+        ("守卫扣留的画面，新尺寸（总计）", lambda rs: str(sum(r.guard_held for r in rs))),
+        ("守卫阻止的画面（总计）", lambda rs: str(sum(r.guard_blocked for r in rs))),
     ]
     cols = _columns(results)
-    head = "| Over runs (median unless stated) | " + " | ".join(cols) + " |"
+    head = "| 各次运行（除非注明，均为中位数）| " + " | ".join(cols) + " |"
     sep = "|---|" + "---:|" * len(cols)
     lines = [head, sep]
     for name, fn in rows:
         lines.append(f"| {name} | " + " | ".join(fn([r for r in results if _col(r) == c]) for c in cols) + " |")
-    failed = [f"{_col(r)} run {r.run}: {'; '.join(r.notes)[:160] or 'not verified'}" for r in results if not r.ok]
+    failed = [f"{_col(r)} 第 {r.run} 次：{'; '.join(r.notes)[:160] or '未验证'}" for r in results if not r.ok]
     if failed:
-        lines += ["", "Failed runs (all kept in results.json):"] + [f"  {f}" for f in failed]
+        lines += ["", "失败的运行（全部保留在 results.json 中）："] + [f"  {f}" for f in failed]
     return "\n".join(lines)
 
 
@@ -613,18 +613,18 @@ async def bench_live(args, cfg: Config) -> int:
     fixture = Path(args.fixture or root / "app/build/FixtureApp.app")
     for p in (freefall, fixture):
         if not p.exists():
-            print(f"missing {p}: build with `FREEFALL_CONFIG=debug app/scripts/bundle.sh`")
+            print(f"缺少 {p}：请用 `FREEFALL_CONFIG=debug app/scripts/bundle.sh` 构建")
             return 2
     clients = [c.strip() for c in getattr(args, "clients", "headless").split(",") if c.strip()]
     if unknown := [c for c in clients if c not in CLIENTS]:
-        print(f"unknown client {unknown[0]!r} for --clients ({', '.join(CLIENTS)})")
+        print(f"--clients 的未知客户端 {unknown[0]!r}（{', '.join(CLIENTS)}）")
         return 2
     out_dir = Path(args.out_dir or tempfile.mkdtemp(prefix="freefall-bench-"))
     out_dir.mkdir(parents=True, exist_ok=True)
     wav = Path(args.wav) if args.wav else make_wav(REQUEST, out_dir / "request.wav")
     pcm, rate = read_wav(wav)
     span = voiced_span(pcm, rate)
-    print(f"request: {wav} ({len(pcm) / 2 / rate:.2f} s, voiced {span[0]:.2f}-{span[1]:.2f} s)")
+    print(f"请求：{wav}（{len(pcm) / 2 / rate:.2f} 秒，有声 {span[0]:.2f}-{span[1]:.2f} 秒）")
     # Offline: fake models, fake STT, local decider, no grounder. Nothing
     # leaves the machine; this measures Freefall's own pipeline.
     if args.live_provider.startswith("fake"):
@@ -662,18 +662,18 @@ async def bench_live(args, cfg: Config) -> int:
                     r = RunResult(mode, i, client, notes=[f"{type(exc).__name__}: {exc}"[:300]])
                 results.append(r)
                 print(
-                    f"{_col(r):<18} run {i:>2}: {'OK ' if r.ok else 'FAIL'} end->act {_fmt(r.end_to_first_ms)} ms, "
+                    f"{_col(r):<18} 第 {i:>2} 次：{'OK ' if r.ok else 'FAIL'} end->act {_fmt(r.end_to_first_ms)} ms, "
                     f"act->verified {_fmt(r.action_to_verified_ms)} ms, end->verified {_fmt(r.end_to_verified_ms)} ms, "
                     f"frame->decided {_fmt(r.frame_to_decided_ms)} ms, decided->posted {_fmt(r.decided_to_posted_ms)} ms, "
-                    f"frames/min {r.frames_per_min}, ${r.cost_usd:.4f}, guard held {r.guard_held} "
-                    f"blocked {r.guard_blocked} | {'; '.join(r.actions)[:120]}"
+                    f"帧/分钟 {r.frames_per_min}，${r.cost_usd:.4f}，守卫扣留 {r.guard_held} "
+                    f"阻止 {r.guard_blocked} | {'; '.join(r.actions)[:120]}"
                 )
                 for n in r.notes:
                     if "error" in n.lower() or not r.ok:
                         print(f"           {n[:200]}")
                 if r.guard_tripped:
-                    tripped = f"{_col(r)} run {i}: {r.guard_tripped}"
-                    print(f"FRAME GUARD TRIPPED ({tripped}); stopping the whole bench")
+                    tripped = f"{_col(r)} 第 {i} 次：{r.guard_tripped}"
+                    print(f"画面守卫触发（{tripped}）；停止整个基准测试")
                     break
                 await asyncio.sleep(args.pause)
     finally:
@@ -685,10 +685,10 @@ async def bench_live(args, cfg: Config) -> int:
     out.write_text(
         json.dumps({"summary": summary(results), "runs": [asdict(r) for r in results]}, indent=1), encoding="utf-8"
     )
-    print(f"\nraw results: {out}")
+    print(f"\n原始结果：{out}")
     if args.json:
         shutil.copy(out, args.json)
     if tripped:
-        print(f"\nFRAME GUARD TRIPPED: {tripped}. The bench stopped; nothing after that frame reached a model.")
+        print(f"\n画面守卫触发：{tripped}。基准测试已停止；该画面之后没有任何内容到达模型。")
         return 3
     return 0 if all(r.ok for r in results) else 1

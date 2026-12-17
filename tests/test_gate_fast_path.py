@@ -56,7 +56,7 @@ def element_verdict(element, line):
 def test_focus_and_one_line_into_a_named_field_skip_the_decider(line):
     v, d = asyncio.run(assess(line, FIELD, SEARCH))
     assert v.action == "allow" and v.fast and risk_calls(d) == 0
-    assert v.backend == "fast path" and v.reason.startswith("fast path: ")
+    assert v.backend == "fast path" and v.reason.startswith("快速通道：")
 
 
 @pytest.mark.parametrize("line", ["click 40 18", "double 40 18", 'type "Jev"'])
@@ -391,7 +391,7 @@ def test_a_key_held_after_the_fast_check_withdraws_it_at_dispatch(held):
     g.held |= held
     v = g.ordered_verdict(p, v)
     assert v.action == "confirm"
-    assert v.reason == "a key or mouse button is held (fast path withdrawn)"
+    assert v.reason == "有按键或鼠标按钮被按住（快速通道已撤销）"
 
 
 def test_rules_run_before_the_fast_path():

@@ -34,14 +34,14 @@ CHUNK = 1 << 20
 
 
 UNSUPPORTED = (
-    "On-device speech needs Python 3.12 or 3.13; Freefall runs on "
-    f"{sys.version_info[0]}.{sys.version_info[1]} here. Install Python 3.13, delete the .venv folder in the Freefall folder, then run: make app"
+    "设备端语音需要 Python 3.12 或 3.13；此处 Freefall 运行在 "
+    f"{sys.version_info[0]}.{sys.version_info[1]} 上。请安装 Python 3.13，删除 Freefall 文件夹中的 .venv 文件夹，然后运行：make app"
 )
 
 
 NO_RUNTIME = (
-    "On-device speech is not part of this brain (the local-stt extra). Freefall.dmg includes it; "
-    "for a source install with Python 3.12 or 3.13, run in the Freefall folder: make app"
+    "设备端语音不包含在此核心服务中（local-stt 扩展）。Freefall.dmg 包含它；"
+    "若用 Python 3.12 或 3.13 从源码安装，请在 Freefall 文件夹中运行：make app"
 )
 
 
@@ -202,13 +202,13 @@ def runtime_available() -> bool:
 
 def problem(spec: str) -> str | None:
     """Why this model cannot run now and what to do about it, or None."""
-    fix = f"Download it in Settings > Voice, or run: freefall speech-model install {spec}"
+    fix = f"请在设置 > 语音中下载，或运行：freefall speech-model install {spec}"
     if not python_supported():
         return UNSUPPORTED
     if not runtime_available():
         return NO_RUNTIME
     if not installed(spec):
-        return f"The speech model {spec} is not downloaded. {fix}"
+        return f"语音模型 {spec} 尚未下载。{fix}"
     return None
 
 
@@ -234,7 +234,7 @@ def install(
     try:
         folder.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
-        raise LocalSpeechError(f"Cannot create the speech model folder: {exc.strerror or exc}") from exc
+        raise LocalSpeechError(f"无法创建语音模型文件夹：{exc.strerror or exc}") from exc
     total = sum(size for _, size, _ in model.files.values())
     done = 0
     client = http or httpx.Client(follow_redirects=True, timeout=httpx.Timeout(30.0))
@@ -274,15 +274,15 @@ def install(
                         ok = save(resp.iter_bytes(CHUNK))
             except httpx.HTTPError as exc:
                 raise LocalSpeechError(
-                    f"Download failed ({type(exc).__name__}). Check your connection and try again."
+                    f"下载失败（{type(exc).__name__}）。请检查网络连接后重试。"
                 ) from exc
             finally:
                 part.unlink(missing_ok=True)
             if not ok:
-                raise LocalSpeechError(f"The downloaded file {name} is not the expected one. Try again.")
+                raise LocalSpeechError(f"下载的文件 {name} 不是预期的文件。请重试。")
             done += size
     except OSError as exc:
-        raise LocalSpeechError(f"Cannot save the speech model: {exc.strerror or exc}") from exc
+        raise LocalSpeechError(f"无法保存语音模型：{exc.strerror or exc}") from exc
     finally:
         if http is None:
             client.close()
@@ -296,7 +296,7 @@ def remove(spec: str) -> None:
     except OSError as exc:
         if isinstance(exc, FileNotFoundError) and not folder.exists():
             return
-        raise LocalSpeechError(f"Cannot remove the speech model: {exc.strerror or exc}") from exc
+        raise LocalSpeechError(f"无法删除语音模型：{exc.strerror or exc}") from exc
 
 
 def language(supported: tuple[str, ...]) -> str:

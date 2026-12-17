@@ -31,11 +31,11 @@ from freefall.server.session import HEADER, Session
 
 FAKE_OR_KEY = "sk-or-v1-" + "x" * 24  # synthetic, built at runtime
 ALL_OK = [
-    ("Screen Recording", "ok", ""),
-    ("Input Monitoring", "ok", ""),
-    ("Post events", "ok", ""),
-    ("Accessibility", "ok", ""),
-    ("Microphone", "ok", ""),
+    ("屏幕录制", "ok", ""),
+    ("输入监控", "ok", ""),
+    ("发送事件", "ok", ""),
+    ("辅助功能", "ok", ""),
+    ("麦克风", "ok", ""),
 ]
 
 
@@ -63,23 +63,23 @@ def test_doctor_all_good(monkeypatch):
 
 def test_doctor_explains_missing_permissions_and_keys(monkeypatch):
     _clear_keys(monkeypatch)
-    perms = [("Screen Recording", "MISSING", ""), ("Accessibility", "ok", ""), ("Microphone", "DENIED", "")]
+    perms = [("屏幕录制", "缺失", ""), ("辅助功能", "ok", ""), ("麦克风", "已拒绝", "")]
     fixes = doctor_fixes(perms, set(), set(), Config(), host_app="Terminal")
     text = "\n".join(fixes)
     assert len(fixes) == 3
-    assert "Screen Recording is off" in text and "turn on Terminal" in text
+    assert "屏幕录制未开启" in text and "开启 Terminal" in text
     assert "Privacy_ScreenCapture" in text
-    assert "Microphone is blocked for Terminal" in text
-    assert "No model is reachable" in text and "fake:demo" in text
+    assert "Terminal 的麦克风权限被阻止" in text
+    assert "没有可用的模型" in text and "fake:demo" in text
     assert not any("MISSING" in f for f in fixes)
-    assert "offline 'local' checker" in doctor_notes(Config())[0]
+    assert "离线 'local' 检查器" in doctor_notes(Config())[0]
 
 
 def test_doctor_points_to_a_model_you_have_a_key_for(monkeypatch):
     _clear_keys(monkeypatch)
     monkeypatch.setenv("GEMINI_API_KEY", "x")
     fixes = doctor_fixes(ALL_OK, {"gemini"}, set(), Config(provider="anthropic:claude-haiku-5-5"))
-    assert any("needs ANTHROPIC_API_KEY" in f and "--provider gemini:" in f for f in fixes)
+    assert any("需要 ANTHROPIC_API_KEY" in f and "--provider gemini:" in f for f in fixes)
 
 
 def test_doctor_local_server_counts_as_a_model(monkeypatch):
@@ -92,7 +92,7 @@ def test_serve_falls_back_to_local_decider(monkeypatch):
     _clear_keys(monkeypatch)
     cfg = Config(provider="fake:demo", decider="openai:gpt-6-luna")
     notes = serve_notes(cfg)
-    assert cfg.decider == "local" and len(notes) == 1 and "offline" in notes[0]
+    assert cfg.decider == "local" and len(notes) == 1 and "离线" in notes[0]
     cfg = Config(provider="openrouter:google/gemini-3.1-flash-lite", decider="local")
     assert "OPENROUTER_API_KEY" in serve_notes(cfg)[0]
 
@@ -116,19 +116,19 @@ def test_serve_says_where_the_key_came_from(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", FAKE_OR_KEY)
     monkeypatch.setenv("FREEFALL_APP_KEYS", "OPENROUTER_API_KEY")
     notes = serve_notes(Config(provider="openrouter:x/y", decider="local"))
-    assert notes == ["model openrouter:x/y uses OPENROUTER_API_KEY, from Freefall.app (Keychain)"]
+    assert notes == ["模型 openrouter:x/y 使用 OPENROUTER_API_KEY，来自 Freefall.app（钥匙串）"]
     assert not any("sk-or" in n for n in notes)
     monkeypatch.delenv("FREEFALL_APP_KEYS")
-    assert serve_notes(Config(provider="openrouter:x/y", decider="local"))[0].endswith("from this environment")
+    assert serve_notes(Config(provider="openrouter:x/y", decider="local"))[0].endswith("来自此环境")
 
 
 def test_serve_without_key_says_who_should_supply_it(monkeypatch):
     _clear_keys(monkeypatch)
     monkeypatch.setenv("FREEFALL_APP_KEYS", "")  # started by the app, nothing saved
-    assert "not saved in Freefall.app" in serve_notes(Config(provider="openrouter:x/y", decider="local"))[0]
+    assert "Freefall.app 中未保存" in serve_notes(Config(provider="openrouter:x/y", decider="local"))[0]
     monkeypatch.delenv("FREEFALL_APP_KEYS")  # started by hand
     note = serve_notes(Config(provider="openrouter:x/y", decider="local"))[0]
-    assert "export OPENROUTER_API_KEY=" in note and "reach only the brain the app starts" in note
+    assert "export OPENROUTER_API_KEY=" in note and "只会传给 App 启动的核心服务" in note
 
 
 class _Run:
@@ -155,18 +155,18 @@ def test_doctor_names_the_selected_model_and_its_key(monkeypatch):
     assert "-w" not in keychain_call and "-g" not in keychain_call  # never reads the secret
     assert keychain_call[keychain_call.index("-s") + 1] == "ai.freefall.test"
     lines = selected_key_report(Config(provider="openrouter:x/y"), *app)
-    assert lines[0] == "Selected model: openrouter:x/y. Its key OPENROUTER_API_KEY is NOT set in this terminal."
-    assert "saved in the Keychain" in lines[1] and "only to the brain the app starts" in lines[1]
+    assert lines[0] == "已选模型：openrouter:x/y。其密钥 OPENROUTER_API_KEY 未在此终端中设置。"
+    assert "已存入钥匙串" in lines[1] and "只会传给App 启动的核心服务" in lines[1]
 
     monkeypatch.setenv("OPENROUTER_API_KEY", FAKE_OR_KEY)
     lines = selected_key_report(Config(provider="openrouter:x/y"), *app_selection(_Run("OpenRouter", False)))
-    assert "available here (from $OPENROUTER_API_KEY)" in lines[0]
-    assert "no OPENROUTER_API_KEY is saved in the app" in lines[1]
+    assert "在此可用（来自 $OPENROUTER_API_KEY）" in lines[0]
+    assert "App 里尚未保存 OPENROUTER_API_KEY" in lines[1]
     assert not any("sk-or" in line for line in lines)
 
     assert selected_key_report(Config(provider="fake:demo"), *app_selection(_Run("Demo", True))) == [
-        "Selected model: fake:demo (needs no key)",
-        "Freefall.app uses Demo, which needs no key.",
+        "已选模型：fake:demo（不需要密钥）",
+        "Freefall.app 使用 Demo，不需要密钥。",
     ]
     assert app_selection(_Run(None, True)) == (None, None)  # app never opened
 
@@ -280,7 +280,7 @@ def test_scripted_model_never_acts_outside_dry_run(mode):
                     assert ev["type"] != "computer.commands", ev
                     if ev["type"] == "error":
                         assert ev["data"]["code"] == "dry_run_only", ev
-                        assert "dry-run only" in ev["data"]["message"]
+                        assert "只能在演练模式中运行" in ev["data"]["message"]
                         break
             # The MCP/control path and a per-task provider override are refused too.
             with pytest.raises(DryRunOnly):
@@ -319,12 +319,12 @@ def test_serve_explains_a_busy_port_on_any_platform(monkeypatch, capsys):
 
     monkeypatch.setattr(server, "serve", busy)
     assert main(["serve", "--port", "8799", "--provider", "fake:demo"]) == 2
-    assert "port 8799 is already in use" in capsys.readouterr().err
+    assert "端口 8799 已被占用" in capsys.readouterr().err
 
 
 def test_cli_refuses_live_with_scripted_model(capsys):
     assert main(["run", "--live", "--yes-live", "--provider", "fake:demo", "--text", "hi", "--no-tap"]) == 2
-    assert "dry-run only" in capsys.readouterr().out
+    assert "只能演练" in capsys.readouterr().out
 
 
 def test_cli_live_without_a_terminal_aborts_cleanly(monkeypatch, capsys):
@@ -335,7 +335,7 @@ def test_cli_live_without_a_terminal_aborts_cleanly(monkeypatch, capsys):
 
     monkeypatch.setattr("builtins.input", no_tty)
     assert main(["run", "--live", "--provider", "openai:gpt-test", "--text", "hi", "--no-tap"]) == 2
-    assert "no terminal" in capsys.readouterr().out
+    assert "没有可输入确认的终端" in capsys.readouterr().out
 
 
 def test_voice_that_stays_on_this_mac_is_never_moved_to_deepseek(monkeypatch):

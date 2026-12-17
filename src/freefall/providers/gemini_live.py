@@ -53,7 +53,7 @@ def _decode_ws_message(raw: str | bytes | bytearray) -> dict[str, Any]:
         raw = raw.decode("utf-8")
     data = json.loads(raw)
     if not isinstance(data, dict):
-        raise ProviderError("Gemini Live sent a non-object WebSocket payload")
+        raise ProviderError("Gemini Live 发来了非对象的 WebSocket 数据")
     return data
 
 
@@ -292,7 +292,7 @@ class GeminiLiveSession:
             self._handle_control_fields(msg)
             if "error" in msg:
                 status = msg["error"].get("status") or msg["error"].get("code") or "unknown"
-                raise ProviderError(f"Gemini Live setup error: {redact(str(status), (self._key,))}")
+                raise ProviderError(f"Gemini Live 设置错误：{redact(str(status), (self._key,))}")
             if "setupComplete" in msg or "setup_complete" in msg:
                 return
 
@@ -329,7 +329,7 @@ class GeminiLiveSession:
                 if self._ws is not None or self._closed:
                     break
         if self._ws is None:
-            raise ProviderError("Gemini Live WebSocket is not connected")
+            raise ProviderError("Gemini Live WebSocket 未连接")
         async with self._send_lock:
             await self._ws.send(json.dumps(payload))
         self.last_send_at = self._clock()
@@ -350,7 +350,7 @@ class GeminiLiveSession:
                 await self._rotate()
             ws = self._ws
             if ws is None:
-                raise ProviderError("Gemini Live WebSocket is not connected")
+                raise ProviderError("Gemini Live WebSocket 未连接")
             try:
                 raw = await ws.recv()
             except ConnectionClosed as exc:
@@ -516,7 +516,7 @@ class GeminiLiveSession:
                     except BaseException:
                         pass
                 if not done:
-                    raise ProviderError("Gemini Live receive timed out")
+                    raise ProviderError("Gemini Live 接收超时")
                 if cancel_task in done and self._cancel_event.is_set():
                     return
                 raw = recv_task.result()
@@ -530,7 +530,7 @@ class GeminiLiveSession:
 
             if "error" in msg:
                 status = msg["error"].get("status") or msg["error"].get("code") or "unknown"
-                raise ProviderError(f"Gemini Live error: {status}")
+                raise ProviderError(f"Gemini Live 错误：{status}")
 
             usage = msg.get("usageMetadata") or msg.get("usage_metadata")
             if isinstance(usage, Mapping) and timing is not None:
@@ -635,7 +635,7 @@ class GeminiLiveProvider:
     ) -> GeminiLiveSession:
         """Create a persistent `GeminiLiveSession` async context manager."""
         if not self._key:
-            raise ProviderError("no Gemini API key (set GEMINI_API_KEY)")
+            raise ProviderError("没有 Gemini API 密钥（请设置 GEMINI_API_KEY）")
         session_state = self.state if self.persist_resumption else LiveSessionState()
         return GeminiLiveSession(
             model=self.model,
@@ -672,7 +672,7 @@ class GeminiLiveProvider:
         mic PCM audio chunks, yielding text deltas as soon as they arrive.
         """
         if not self._key:
-            raise ProviderError("no Gemini API key (set GEMINI_API_KEY)")
+            raise ProviderError("没有 Gemini API 密钥（请设置 GEMINI_API_KEY）")
 
         self.timing = StreamTiming()
         system_instruction = "\n\n".join(m.content for m in messages if m.role == "system" and m.content)

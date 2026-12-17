@@ -174,14 +174,14 @@ final class FakeInputs: AudioInputListing {
         let l = LaunchAtLogin(service: fake)
         l.set(true)
         #expect(l.isOn)
-        #expect(l.note?.contains("Login Items") == true)
+        #expect(l.note?.contains("登录项") == true)
         fake.state = .off
         fake.fail = true
         #expect(!l.set(true))
-        #expect(l.note == "Could not turn on launch at login.")
+        #expect(l.note == "无法开启登录时启动。")
         fake.state = .unavailable
         fake.fail = false
-        #expect(LaunchAtLogin(service: fake).note?.contains("bundle") == true)
+        #expect(LaunchAtLogin(service: fake).note?.contains("软件包") == true)
     }
 
     @Test func microphoneComesFromTheFakeList() {

@@ -61,7 +61,7 @@ class OpenAIRealtimeBackend:
         transcribe: str | None = "gpt-4o-mini-transcribe",
     ):
         if not api_key:
-            raise ProviderError(f"no {self.vendor} API key")
+            raise ProviderError(f"没有 {self.vendor} API 密钥")
         self.model = model
         self.name = f"{self.vendor}-realtime:{model}"
         self._key = api_key
@@ -124,7 +124,7 @@ class OpenAIRealtimeBackend:
 
     async def _send(self, payload: dict) -> None:
         if self._ws is None:
-            raise ProviderError("Realtime WebSocket is not connected")
+            raise ProviderError("Realtime WebSocket 未连接")
         async with self._lock:
             await self._ws.send(json.dumps(payload))
 

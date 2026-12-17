@@ -123,7 +123,7 @@ def test_key_events_use_virtual_keys_scan_codes_and_tags(backend):
     inp = sent[-1][0]
     assert inp.ki.wVk == 0x41 and inp.ki.wScan > 0
     assert inp.ki.dwFlags & W.KEYEVENTF_KEYUP and not inp.ki.dwFlags & W.KEYEVENTF_EXTENDEDKEY
-    with pytest.raises(ValueError, match="unavailable key"):
+    with pytest.raises(ValueError, match="没有这个键"):
         b.post(OSEvent("key_down", keycode=63, key="fn"))
 
 

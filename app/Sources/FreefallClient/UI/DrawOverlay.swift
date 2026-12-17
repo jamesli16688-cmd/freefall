@@ -353,12 +353,12 @@ public final class DrawOverlayController {
     }
 
     func menu(for id: String, event: NSEvent, in panel: DrawPanel) {
-        let m = NSMenu(title: "Drawing")
-        m.addItem(BlockMenuItem("Erase this drawing") { [weak self] in self?.store.dismiss(id: id) })
+        let m = NSMenu(title: "绘图")
+        m.addItem(BlockMenuItem("擦除这处绘图") { [weak self] in self?.store.dismiss(id: id) })
         if let w = store.items.first(where: { $0.id == id })?.window {
-            m.addItem(BlockMenuItem("Erase drawings in this window") { [weak self] in self?.store.dismiss(window: w, byUser: true) })
+            m.addItem(BlockMenuItem("擦除此窗口中的绘图") { [weak self] in self?.store.dismiss(window: w, byUser: true) })
         }
-        m.addItem(BlockMenuItem("Erase all drawings") { [weak self] in self?.store.clear(byUser: true) })
+        m.addItem(BlockMenuItem("擦除全部绘图") { [weak self] in self?.store.clear(byUser: true) })
         if let v = panel.contentView { NSMenu.popUpContextMenu(m, with: event, for: v) }
     }
 

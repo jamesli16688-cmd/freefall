@@ -139,17 +139,17 @@ def failure_message(result) -> str:
     status in plain words, plus the error when there is one (keys scrubbed)."""
     reason = redact(result.error or "").strip()
     if result.status == "error":
-        text = "Task failed" + (f": {reason}" if reason else "")
+        text = "任务失败" + (f"：{reason}" if reason else "")
     elif result.status == "max_turns":
-        text = f"Stopped after {result.turns} turns without finishing"
+        text = f"{result.turns} 轮后仍未完成，已停止"
     elif result.status == "timeout":
-        text = "Task exceeded its time limit"
+        text = "任务超时"
     elif result.status == "stuck":
-        text = "Stopped: " + (reason or "the same actions kept repeating")
+        text = "已停止：" + (reason or "相同动作反复重复")
     elif result.status == "stopped":
-        text = "Task stopped" + (f": {result.summary}" if result.summary and result.summary != "stopped" else "")
+        text = "任务已停止" + (f"：{result.summary}" if result.summary and result.summary != "stopped" else "")
     else:
-        text = "Task ended without verification" + (f": {reason}" if reason else "")
+        text = "任务结束但未验证" + (f"：{reason}" if reason else "")
     return text[:300]
 
 
@@ -293,9 +293,9 @@ class Session:
 
     def validate_mode(self, mode):
         if mode not in MODES or mode not in self.modes:
-            raise ValueError("mode unavailable on this client")
+            raise ValueError("此客户端不支持该模式")
         if mode == "drive" and not self.consent:
-            raise ValueError("drive requires explicit app consent")
+            raise ValueError("操控模式需要 App 明确同意")
 
     def scripted_ok(self, mode):
         """May a scripted model (fake:) send input in `mode`? Dry-run and
@@ -426,7 +426,7 @@ class Session:
             # those are not a request, so nothing is planned for them.
             text = clean_transcript(text)
             if not text:
-                await self.emit("error", code="audio", message="No speech heard")
+                await self.emit("error", code="audio", message="没有听到语音")
                 return
             if is_stop(text):
                 # "stop", "arrête", "توقف" ...: stop like Esc twice, even while
@@ -440,7 +440,7 @@ class Session:
             await self.emit(
                 "error",
                 code="audio",
-                message=f"Voice needs an API key for {exc.vendor_label}. You can still type.",
+                message=f"语音需要 {exc.vendor_label} 的 API 密钥。你仍可打字输入。",
             )
         except AudioTooLong as exc:
             # DeepSeek takes 120 s at most: say so instead of failing silently.
@@ -448,15 +448,15 @@ class Session:
             await self.emit(
                 "error",
                 code="audio",
-                message=f"That was {math.ceil(exc.seconds)} s of speech; {exc.vendor_label} transcribes at most "
-                f"{exc.limit_s:.0f} s at a time. Nothing was sent. Say it in shorter parts, or type it.",
+                message=f"刚才说了 {math.ceil(exc.seconds)} 秒；{exc.vendor_label} 每次最多转写 "
+                f"{exc.limit_s:.0f} 秒。没有发送任何内容。请分段说短些，或打字输入。",
             )
         except LocalSpeechError as exc:
             self.last_error = str(exc)
             await self.emit("error", code="audio", message=str(exc))
         except Exception as exc:
             self.last_error = f"{type(exc).__name__}: {exc}"[:300]  # local only, for logs and benches
-            await self.emit("error", code="audio", message="Cannot transcribe or start task")
+            await self.emit("error", code="audio", message="无法转写或开始任务")
 
     async def receive(self, msg):
         if isinstance(msg, bytes):
@@ -484,8 +484,8 @@ class Session:
                     await self.emit(
                         "error",
                         code="audio",
-                        message=f"That push to talk ran past {MAX_TALK_S} s, the most Freefall transcribes at a "
-                        "time. Nothing was sent. Say it in shorter parts, or type it.",
+                        message=f"这次按键说话超过了 {MAX_TALK_S} 秒，这是 Freefall 每次转写的上限。"
+                        "没有发送任何内容。请分段说短些，或打字输入。",
                     )
                     return
                 # Both are ordinary at the talk keys, not protocol errors: a
@@ -493,10 +493,10 @@ class Session:
                 # second utterance can end while the first is transcribing.
                 if self.transcription and not self.transcription.done():
                     self.audio.clear()  # never prepend it to the next utterance
-                    await self.emit("error", code="audio_busy", message="Still transcribing, try again")
+                    await self.emit("error", code="audio_busy", message="仍在转写，请重试")
                     return
                 if not self.audio:
-                    await self.emit("error", code="audio_empty", message="No audio: hold the talk keys")
+                    await self.emit("error", code="audio_empty", message="没有音频：请按住说话键")
                     return
                 # Where a spoken "click" lands: the pointer when the talk keys
                 # were released (instant commands).
@@ -729,7 +729,7 @@ class Session:
 
     def idle(self):
         if self.turn_busy():
-            raise ValueError("busy, stop the active task first")
+            raise ValueError("正忙，请先停止当前任务")
 
     async def start(self, text, mode=None, provider=None, decider=None, key=None, user=False):
         """user=True only for tasks the user started in the app (typed, spoken,
@@ -737,7 +737,7 @@ class Session:
         remember them. Live delegation, MCP clients and model-added tasks are not."""
         self.idle()
         if not text.strip():
-            raise ValueError("empty task")
+            raise ValueError("任务为空")
         self.validate_mode(mode or self.mode)
         # Instant commands ("scroll down", "next tab", ...) run without a model.
         # A task re-activated from the list or sent to a named provider is
@@ -809,7 +809,7 @@ class Session:
                 log(f"task {t.id} {result.status}: {message}")
                 await self.emit("error", code=result.status, message=message)
         except TimeoutError:
-            message = "Task exceeded its time limit"
+            message = "任务超时"
             self.stopped.add(t.id)
             self.tasks.note(message, t.id)
             await self.emit("error", code="timeout", message=message)
@@ -822,7 +822,7 @@ class Session:
 
     async def task_crashed(self, t, exc: Exception) -> None:
         """An unexpected exception ended the task: name it instead of a bare "Task failed"."""
-        message = f"Task failed: {redact(f'{type(exc).__name__}: {exc}')}"[:300]
+        message = f"任务失败：{redact(f'{type(exc).__name__}: {exc}')}"[:300]
         self.stopped.add(t.id)
         self.tasks.note(message, t.id)
         log(f"task {t.id} failed: {message}")
@@ -830,11 +830,11 @@ class Session:
 
     # ------------------------------------------------------- instant commands
     INSTANT_ERRORS = {
-        "open_not_found": "no app or folder by that name",
-        "off_target_app": "this session only acts in its target app",
-        "stale_target": "the screen changed; try again",
-        "mode_unavailable": "that mode is not available",
-        "guide_mode": "Guide mode never acts; switch to Background or Drive to run it",
+        "open_not_found": "没有该名称的 App 或文件夹",
+        "off_target_app": "此会话只在其目标 App 中操作",
+        "stale_target": "屏幕已变化；请重试",
+        "mode_unavailable": "该模式不可用",
+        "guide_mode": "引导模式从不操作；请切换到后台或操控模式再运行",
     }
 
     def start_instant(self, text, intent, mode=None, decider=None, user=False):
@@ -865,7 +865,7 @@ class Session:
                 await self.fresh()
                 frame = self.ring.newest() or await self.ring.wait_first()
                 if frame is None:
-                    raise instant.InstantError("No screen frame yet: Freefall needs Screen Recording to act.")
+                    raise instant.InstantError("还没有屏幕画面：Freefall 需要屏幕录制权限才能操作。")
                 lines = instant.plan(intent, frame.width, frame.height, self.pointer_px(frame))
                 b = self.brain(decider=decider, model=NoModel())
                 await self.publish_tasks()
@@ -880,19 +880,19 @@ class Session:
                     else (
                         "guide_mode"
                         if failed and b.cfg.guide
-                        else "blocked by the safety gate"
+                        else "被安全门阻止"
                         if failed
-                        else "stopped"
+                        else "已停止"
                     )
                 )
                 why = self.INSTANT_ERRORS.get(why.split(":")[0], why)
-                await self.emit("error", code="instant", message=f"“{t.title[:80]}” did not run: {why}"[:300])
+                await self.emit("error", code="instant", message=f"“{t.title[:80]}”未能运行：{why}"[:300])
         except instant.InstantError as exc:
             self.stopped.add(t.id)
             self.tasks.note(str(exc), t.id)
             await self.emit("error", code="instant", message=str(exc))
         except TimeoutError:
-            message = "Task exceeded its time limit"
+            message = "任务超时"
             self.stopped.add(t.id)
             self.tasks.note(message, t.id)
             await self.emit("error", code="timeout", message=message)
@@ -920,9 +920,9 @@ class Session:
                 "live.state",
                 on=False,
                 provider=spec,
-                error="Voice stays on this Mac is on: Live mode would stream your voice to its model",
+                error="「语音留在这台 Mac 上」已开启：Live 模式会把你的语音流式传给其模型",
             )
-            raise ValueError("live mode is off while voice stays on this Mac")
+            raise ValueError("语音留在这台 Mac 上时，Live 模式已关闭")
         backend = None
         try:
             backend = make_backend(spec, cfg, silence_ms=cfg.live_silence_ms)
@@ -964,7 +964,7 @@ class Session:
         finally:
             # A replacement may have started while the old backend was closing.
             if notify and self.live is None:
-                detail = {"error": "live session closed"} if disconnected else {}
+                detail = {"error": "Live 会话已关闭"} if disconnected else {}
                 await self.emit("live.state", on=False, provider=agent.backend.name, **detail)
 
     async def ax_query(self):
@@ -1005,7 +1005,7 @@ class Session:
         dropped, and the model retries an action that already ran.
         """
         if self.turn_busy():
-            return ["busy: a delegated task is running (task stop to cancel it)"]
+            return ["busy: 有委托任务正在运行（用 task stop 取消）"]
         self.acting = True
         try:
             self.validate_mode(self.mode)
@@ -1036,7 +1036,7 @@ class Session:
         # (the client checks again right before typing).
         if self.target_app and self.mode == "drive" and self.state.get("frontmost_app") != self.target_app:
             await self.emit(
-                "error", code="insert", message="Private mode inserts only into the shared app; switch to it first"
+                "error", code="insert", message="私密模式只能插入到共享的 App；请先切换到它"
             )
             return None
 
@@ -1050,7 +1050,7 @@ class Session:
                 if not (result and result[-1].endswith(" (ok)")):
                     # Denied, blocked, refused (Guide mode), stopped or failed:
                     # the app replaces its "Inserting" note.
-                    await self.emit("error", code="insert", message="Insert did not run")
+                    await self.emit("error", code="insert", message="插入未能运行")
                 await self.label("Listening")
 
         self.job = asyncio.create_task(run())

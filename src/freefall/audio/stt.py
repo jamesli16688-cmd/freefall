@@ -70,7 +70,7 @@ def normalize_language(code: str | None) -> str:
         return ""
     base = raw.split("-", 1)[0]
     if not _CODE.match(base):
-        raise ValueError(f"unknown language {code!r}: use an ISO 639-1 code such as es, fr or pt-BR, or auto")
+        raise ValueError(f"未知语言 {code!r}：请使用 ISO 639-1 代码，如 es、fr 或 pt-BR，或 auto")
     return base
 
 
@@ -86,7 +86,7 @@ class MissingSTTKey(RuntimeError):
     """The configured speech-to-text vendor has no key."""
 
     def __init__(self, name: str):
-        super().__init__(f"no API key for STT {name}")
+        super().__init__(f"语音转文字 {name} 没有 API 密钥")
         vendor = split_spec(name)[0]
         self.vendor_label = VENDOR_LABELS.get(vendor, vendor)
 
@@ -213,17 +213,17 @@ def loopback_url(url: str) -> str:
     try:
         u = httpx.URL(url)
     except Exception as exc:
-        raise LocalURLError(f"bad local speech-to-text URL {url!r}") from exc
+        raise LocalURLError(f"本地语音转文字 URL 无效 {url!r}") from exc
     if u.scheme not in {"http", "https"} or not u.host:
-        raise LocalURLError(f"local speech-to-text URL must be http://127.0.0.1:PORT/v1, got {url!r}")
+        raise LocalURLError(f"本地语音转文字 URL 必须是 http://127.0.0.1:PORT/v1 形式，收到的是 {url!r}")
     try:
         ok = ipaddress.ip_address(u.host).is_loopback
     except ValueError:
         ok = False
     if not ok:
-        raise LocalURLError(f"local speech-to-text must listen on 127.0.0.1 (this Mac only), got host {u.host!r}")
+        raise LocalURLError(f"本地语音转文字必须监听 127.0.0.1（仅这台 Mac），收到主机 {u.host!r}")
     if u.userinfo:
-        raise LocalURLError("local speech-to-text URL must not carry a user name or password")
+        raise LocalURLError("本地语音转文字 URL 不得带用户名或密码")
     return str(u).rstrip("/")
 
 
@@ -256,12 +256,12 @@ class LocalWhisper(OpenAITranscription):
                 resp = await c.post(url, data=data, files={"file": ("audio.wav", wav, "audio/wav")})
         except httpx.TransportError as exc:
             raise RuntimeError(
-                f"no local speech-to-text server answers at {self.base_url} ({type(exc).__name__}). "
-                "Start it as in the README section Voice that stays on your Mac, or run: freefall doctor"
+                f"{self.base_url} 没有本地语音转文字服务器响应（{type(exc).__name__}）。"
+                "请按 README 的 Voice that stays on your Mac 一节启动它，或运行：freefall doctor"
             ) from exc
         self.last_ms = (time.perf_counter() - t0) * 1000
         if resp.is_redirect or 300 <= resp.status_code < 400:
-            raise RuntimeError(f"local speech-to-text answered with a redirect (HTTP {resp.status_code}); refused")
+            raise RuntimeError(f"本地语音转文字返回了重定向（HTTP {resp.status_code}）；已拒绝")
         if resp.status_code >= 400:
             raise RuntimeError(f"local STT HTTP {resp.status_code}: {_safe_error_text(resp.content, 200)}")
         return (resp.json().get("text") or "").strip()
@@ -275,19 +275,19 @@ async def probe_local(base_url: str, timeout_s: float = 1.0) -> str:
     try:
         base = loopback_url(base_url)
     except LocalURLError as exc:
-        return f"REFUSED: {exc}"
+        return f"已拒绝：{exc}"
     origin = str(httpx.URL(base).copy_with(path="/", query=None, fragment=None))
     async with httpx.AsyncClient(trust_env=False, follow_redirects=False, timeout=timeout_s) as c:
         for url in (f"{base}/models", origin):
             try:
                 r = await c.get(url)
             except httpx.TransportError:
-                return f"not running ({base})"
+                return f"未运行（{base}）"
             if r.is_redirect:
-                return f"REFUSED: {url} redirects elsewhere"
+                return f"已拒绝：{url} 重定向到别处"
             if r.status_code < 400:
-                return f"answers at {base}"
-    return f"answers at {base} (HTTP {r.status_code} on GET; transcription not checked)"
+                return f"在 {base} 有响应"
+    return f"在 {base} 有响应（GET 返回 HTTP {r.status_code}；未检查转写）"
 
 
 class AudioTooLong(RuntimeError):
@@ -295,8 +295,8 @@ class AudioTooLong(RuntimeError):
 
     def __init__(self, vendor_label: str, seconds: float, limit_s: float):
         super().__init__(
-            f"{vendor_label} speech-to-text takes at most {limit_s:.0f} s at a time; "
-            f"this was {math.ceil(seconds)} s, so nothing was sent"
+            f"{vendor_label} 语音转文字每次最多 {limit_s:.0f} 秒；"
+            f"这次是 {math.ceil(seconds)} 秒，因此没有发送任何内容"
         )
         self.vendor_label, self.seconds, self.limit_s = vendor_label, seconds, limit_s
 
@@ -374,4 +374,4 @@ def make_stt(spec: str, config: Config) -> STT:
         return LocalTranscription(spec, normalize_language(language))
     if vendor == "gemini":
         return GeminiTranscription(model, config.api_key("gemini"), config.base_url("gemini"), language)
-    raise ValueError(f"unknown STT {spec!r}")
+    raise ValueError(f"未知语音转文字规格 {spec!r}")

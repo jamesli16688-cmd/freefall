@@ -84,9 +84,9 @@ struct ModelArt: View {
     func on(_ names: [String]) -> Bool { names.contains(selected) }
     var body: some View {
         ZStack {
-            SkyChip(text: "ChatGPT plan", icon: "bubble.left.fill", on: on([ChatGPTPlan.providerName])).offset(x: -205, y: -24)
+            SkyChip(text: "ChatGPT 套餐", icon: "bubble.left.fill", on: on([ChatGPTPlan.providerName])).offset(x: -205, y: -24)
             SkyChip(text: "OpenAI", icon: "key.fill", on: on(["OpenAI"])).offset(x: -95, y: 22)
-            SkyChip(text: "Ollama, on this Mac", icon: "desktopcomputer", on: on(["Local"])).offset(x: -255, y: 28)
+            SkyChip(text: "Ollama（在这台 Mac 上）", icon: "desktopcomputer", on: on(["Local"])).offset(x: -255, y: 28)
             SkyChip(text: "OpenRouter", on: selected == "OpenRouter").offset(x: 118, y: -26)
             SkyChip(text: "Anthropic", on: selected == "Anthropic").offset(x: 235, y: 10)
             SkyChip(text: "Gemini", on: selected == "Gemini").offset(x: 112, y: 30)
@@ -116,7 +116,7 @@ struct ShareArt: View {
                     }
                     .padding(10)
                 }
-                Text(privateApp.map { "Only \($0)" } ?? "Your screen")
+                Text(privateApp.map { "仅 \($0)" } ?? "你的屏幕")
                     .font(.system(size: 12, weight: .bold)).foregroundStyle(paperInk)
                     .padding(.horizontal, 9).frame(height: 22)
                     .background(Capsule().fill(paper)).overlay(Capsule().stroke(paperLine))
@@ -128,7 +128,7 @@ struct ShareArt: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 if recipients.isEmpty {
-                    SkyChip(text: "This Mac only", icon: "desktopcomputer", on: true)
+                    SkyChip(text: "仅限这台 Mac", icon: "desktopcomputer", on: true)
                 } else {
                     ForEach(recipients.prefix(3), id: \.self) { SkyChip(text: $0, icon: "building.2.fill") }
                 }
@@ -142,9 +142,9 @@ struct PermissionsArt: View {
     let granted: [Bool]
     var body: some View {
         HStack(spacing: 26) {
-            tile("hand.tap.fill", "Act", granted[0])
-            tile("rectangle.dashed.badge.record", "See", granted[1])
-            tile("mic.fill", "Hear", granted[2])
+            tile("hand.tap.fill", "操作", granted[0])
+            tile("rectangle.dashed.badge.record", "查看", granted[1])
+            tile("mic.fill", "聆听", granted[2])
         }
         .environment(\.colorScheme, .light)
     }
@@ -184,8 +184,8 @@ struct VoiceArt: View {
             }
             .offset(x: -190)
             VStack(alignment: .leading, spacing: 5) {
-                Text("Found one result").font(.system(size: 14, weight: .bold)).foregroundStyle(paperInk)
-                Text("Jev Lindqvist, Design. Opened in Directory.")
+                Text("找到一个结果").font(.system(size: 14, weight: .bold)).foregroundStyle(paperInk)
+                Text("Jev Lindqvist，设计部。已在名录中打开。")
                     .font(.system(size: 12)).foregroundStyle(paperInk2)
                 lines([150, 110])
             }
@@ -208,7 +208,7 @@ struct ModesArt: View {
             }
             ZStack(alignment: .topLeading) {
                 MiniWindow(width: 170, height: 104) {
-                    Text("Search").font(.system(size: 12, weight: .semibold)).foregroundStyle(paperInk)
+                    Text("搜索").font(.system(size: 12, weight: .semibold)).foregroundStyle(paperInk)
                         .padding(.horizontal, 10).frame(height: 24)
                         .background(RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.06)))
                         .overlay(RoundedRectangle(cornerRadius: 9).stroke(orange, lineWidth: 2).padding(-5))
@@ -242,7 +242,7 @@ struct PracticeStage: View {
     static let rest = CGPoint(x: 610, y: 116)
 
     var query: String { phase.rawValue >= GuidePhase.typing.rawValue ? "Jev" : "" }
-    var result: String { phase == .done ? "Results for Jev: Jev Lindqvist" : "No search yet" }
+    var result: String { phase == .done ? "Jev 的搜索结果：Jev Lindqvist" : "尚未搜索" }
 
     var target: CGPoint {
         switch phase {
@@ -269,12 +269,12 @@ struct PracticeStage: View {
                     ForEach([0xFF5F57, 0xFEBC2E, 0x28C840] as [UInt32], id: \.self) {
                         Circle().fill(Color(nsColor: NSColor(hex: $0))).frame(width: 9, height: 9)
                     }
-                    Text("Practice: Directory").font(.system(size: 13, weight: .semibold)).foregroundStyle(paperInk).padding(.leading, 8)
+                    Text("练习：名录").font(.system(size: 13, weight: .semibold)).foregroundStyle(paperInk).padding(.leading, 8)
                 }
                 HStack(spacing: 8) {
                     HStack(spacing: 6) {
                         Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundStyle(paperInk2)
-                        Text(query.isEmpty ? "Search people" : query).font(.system(size: 13))
+                        Text(query.isEmpty ? "搜索人员" : query).font(.system(size: 13))
                             .foregroundStyle(query.isEmpty ? paperInk2 : paperInk)
                         Spacer()
                     }
@@ -282,7 +282,7 @@ struct PracticeStage: View {
                     .background(RoundedRectangle(cornerRadius: 7).fill(paper))
                     .overlay(RoundedRectangle(cornerRadius: 7).stroke(phase == .clickField || phase == .typing ? orange : paperLine,
                                                                       lineWidth: phase == .clickField || phase == .typing ? 2 : 1))
-                    Text("Search").font(.system(size: 13, weight: .semibold)).foregroundStyle(paperInk)
+                    Text("搜索").font(.system(size: 13, weight: .semibold)).foregroundStyle(paperInk)
                         .frame(width: 76, height: 28)
                         .background(RoundedRectangle(cornerRadius: 7).fill(Color(nsColor: NSColor(hex: 0xEEF0F3))))
                         .overlay(RoundedRectangle(cornerRadius: 7).stroke(phase == .pressSearch ? orange : paperLine,
@@ -302,7 +302,7 @@ struct PracticeStage: View {
             .offset(x: Self.card.minX, y: Self.card.minY)
 
             if phase == .asked {
-                Text("\u{201C}Search the directory for Jev\u{201D}")
+                Text("\u{201C}在名录中搜索 Jev\u{201D}")
                     .font(.system(size: 13, weight: .semibold)).foregroundStyle(paperInk)
                     .padding(.horizontal, 12).frame(height: 32)
                     .background(Capsule().fill(paper))

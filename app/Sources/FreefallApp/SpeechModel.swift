@@ -35,7 +35,7 @@ final class SpeechModels: ObservableObject {
         } end: { [weak self] _ in
             self?.working = nil
             switch self?.state(id) {
-            case .downloading: self?.states[id] = .failed("The download stopped. Try again.")
+            case .downloading: self?.states[id] = .failed("下载已停止。请重试。")
             case .ready:
                 done()
             default: break
@@ -115,25 +115,25 @@ struct SpeechRecognitionSection: View {
     @StateObject private var models = SpeechModels()
 
     var body: some View {
-        Section(header: FormHeader("Speech recognition")) {
-            Picker("Understand speech with", selection: $state.speechModel) {
-                Text("Cloud").tag("")
+        Section(header: FormHeader("语音识别")) {
+            Picker("语音识别方式", selection: $state.speechModel) {
+                Text("云端").tag("")
                 ForEach(LocalSpeechModel.all.filter { models.state($0.id) == .ready || $0.id == state.speechModel }) {
-                    Text($0.name + " (on this Mac)").tag($0.id)
+                    Text($0.name + "（在这台 Mac 上）").tag($0.id)
                 }
             }
             Text(note).font(T.callout).foregroundStyle(P.ink2)
         }
         .onAppear { models.refresh() }
-        Section(header: FormHeader("Models on this Mac")) {
+        Section(header: FormHeader("这台 Mac 上的模型")) {
             if models.available {
                 if models.needsRuntime {
-                    Text("On-device speech is not part of this brain. Freefall.dmg includes it; for a source install with Python 3.12 or 3.13, run in the Freefall folder: make app")
+                    Text("本地语音识别不包含在这个核心服务中。Freefall.dmg 中包含该功能；如果是使用 Python 3.12 或 3.13 的源码安装，请在 Freefall 文件夹中运行：make app")
                         .font(T.callout).foregroundStyle(P.ink2)
                 }
                 ForEach(LocalSpeechModel.all) { row($0) }
             } else {
-                Text("On-device speech needs Python 3.12 or 3.13. Install Python 3.13, delete the .venv folder in the Freefall folder, then run: make app")
+                Text("本地语音识别需要 Python 3.12 或 3.13。请安装 Python 3.13，删除 Freefall 文件夹中的 .venv 文件夹，然后运行：make app")
                     .font(T.callout).foregroundStyle(P.ink2)
             }
         }
@@ -148,15 +148,15 @@ struct SpeechRecognitionSection: View {
                 switch models.state(m.id) {
                 case .checking, .unavailable: ProgressView().controlSize(.small)
                 case .missing, .failed:
-                    Button("Download") { models.install(m.id) { state.speechModel = m.id } }
+                    Button("下载") { models.install(m.id) { state.speechModel = m.id } }
                         .disabled(models.working != nil || models.needsRuntime)
                 case .downloading(let p):
                     ProgressView(value: p).frame(width: 110)
                     Text("\(Int(p * 100)) %").font(T.mono.monospacedDigit()).foregroundStyle(P.ink2)
-                    Button("Cancel") { models.cancel() }
+                    Button("取消") { models.cancel() }
                 case .ready:
-                    if state.speechModel == m.id { Text("In use").font(T.caption).foregroundStyle(P.landed) }
-                    Button("Remove") {
+                    if state.speechModel == m.id { Text("使用中").font(T.caption).foregroundStyle(P.landed) }
+                    Button("移除") {
                         if state.speechModel == m.id { state.speechModel = "" }
                         models.remove(m.id)
                     }
@@ -171,7 +171,7 @@ struct SpeechRecognitionSection: View {
 
     var note: String {
         state.speechModel.isEmpty
-            ? "Your voice goes to a cloud service. Download a model below (from Hugging Face) to transcribe on this Mac instead, with no key."
-            : "Used for the talk keys. Your voice stays on this Mac; the text of what you say still goes to your model. Live mode stays off while a model here is in use, because it streams your voice to its model."
+            ? "你的语音会发送到云端服务。下载下方模型（来自 Hugging Face）后，可改为在这台 Mac 上转写，无需密钥。"
+            : "用于说话键。你的语音保留在这台 Mac 上；你所说内容的文字仍会发送给你的模型。使用此处的模型期间，Live 模式保持关闭，因为它会把你的语音流式发送给其模型。"
     }
 }

@@ -65,7 +65,7 @@ class GeminiLiveBackend:
         media_resolution: str | None = "MEDIA_RESOLUTION_LOW",
     ):
         if not api_key:
-            raise ProviderError("no Gemini API key (set GEMINI_API_KEY)")
+            raise ProviderError("没有 Gemini API 密钥（请设置 GEMINI_API_KEY）")
         self.model = model.removeprefix("models/")
         self.name = f"gemini-live:{self.model}"
         self._key = api_key

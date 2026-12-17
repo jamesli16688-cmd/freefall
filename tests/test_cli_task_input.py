@@ -15,7 +15,7 @@ def test_empty_run_stops_before_confirmation_or_session_setup(monkeypatch, capsy
     monkeypatch.setattr("builtins.input", confirm)
 
     assert cli.main(["run", "--provider", "ollama:test", *args]) == 2
-    assert "pass --text or --voice/--voice-file" in capsys.readouterr().out
+    assert "请传 --text 或 --voice/--voice-file" in capsys.readouterr().out
     confirm.assert_not_called()
     start.assert_not_awaited()
 

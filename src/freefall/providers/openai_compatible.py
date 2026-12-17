@@ -83,7 +83,7 @@ class OpenAICompatibleProvider:
         max_tokens: int = 800,
     ) -> AsyncIterator[str]:
         if not self.base_url:
-            raise ProviderError(f"no base URL for {self.vendor}")
+            raise ProviderError(f"{self.vendor} 没有 base URL")
         self.timing = StreamTiming()
         async for ev in sse_json(
             f"{self.base_url}/chat/completions",
@@ -95,7 +95,7 @@ class OpenAICompatibleProvider:
             if "error" in ev:
                 err = ev["error"]
                 msg = err.get("message", "") if isinstance(err, dict) else str(err)
-                raise ProviderError(f"{self.vendor} error: {redact(msg)[:200]}")
+                raise ProviderError(f"{self.vendor} 错误：{redact(msg)[:200]}")
             for choice in ev.get("choices") or []:
                 text = (choice.get("delta") or {}).get("content")
                 if text:

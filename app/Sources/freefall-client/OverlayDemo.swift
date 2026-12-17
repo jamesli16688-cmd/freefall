@@ -70,35 +70,35 @@ enum OverlayDemo {
 
         switch state {
         case "listening":
-            at(0.6) { m.setLabel("Listening"); m.transcript("search for Je") }
+            at(0.6) { m.setLabel("Listening"); m.transcript("搜索 Je") }
         case "thinking":
-            at(0.6) { m.setLabel("Thinking"); m.say("search for Jev") }
+            at(0.6) { m.setLabel("Thinking"); m.say("搜索 Jev") }
         case "working":
-            at(0.4) { m.setLabel("Working", detail: "Typing in Search"); m.fly(to: field) }
+            at(0.4) { m.setLabel("Working", detail: "正在「搜索」中输入"); m.fly(to: field) }
             at(1.6) { card.query = "Jev"; m.fly(to: button) }
             at(2.3) { m.fly(to: field) }
             at(3.0) { m.fly(to: button) }
         case "waiting":
             at(0.2) { m.fly(to: button); card.query = "Jev" }
-            at(1.4) { m.requestConfirm(id: "demo", summary: "Press Search", countdown: 30) }
+            at(1.4) { m.requestConfirm(id: "demo", summary: "点击「搜索」", countdown: 30) }
         case "paused":
             at(0.6) { m.setLabel("Paused") }
         case "error":
-            at(0.6) { m.showError("Can't find Search") }
+            at(0.6) { m.showError("找不到「搜索」") }
         case "done":
             at(0.2) { m.fly(to: button); card.query = "Jev" }
-            at(1.3) { card.result = "Results for Jev"; m.set(state: .done); m.say("Found Jev. One result.") }
+            at(1.3) { card.result = "Jev 的搜索结果"; m.set(state: .done); m.say("找到 Jev，共一条结果。") }
         default:  // the whole sequence
-            at(0.3) { m.setLabel("Listening"); m.transcript("search for Jev") }
+            at(0.3) { m.setLabel("Listening"); m.transcript("搜索 Jev") }
             at(2.0) { m.setLabel("Thinking") }
-            at(3.0) { m.setLabel("Working", detail: "Typing in Search"); m.fly(to: field) }
+            at(3.0) { m.setLabel("Working", detail: "正在「搜索」中输入"); m.fly(to: field) }
             at(4.4) { card.query = "Jev"; m.fly(to: button) }
-            at(5.6) { m.requestConfirm(id: "demo", summary: "Press Search", countdown: 3) }
+            at(5.6) { m.requestConfirm(id: "demo", summary: "点击「搜索」", countdown: 3) }
             m.onConfirm = { _, ok in
                 if ok {
-                    card.result = "Results for Jev"
+                    card.result = "Jev 的搜索结果"
                     m.set(state: .done)
-                    m.say("Found Jev. One result.")
+                    m.say("找到 Jev，共一条结果。")
                 }
             }
             at(9.5) { m.answerConfirm(true) }
@@ -120,7 +120,7 @@ enum OverlayDemo {
         let mainH = CGDisplayBounds(CGMainDisplayID()).height
         let f = w.frame
         let s = String(format: "%.0f,%.0f,%.0f,%.0f", f.minX, mainH - f.maxY, f.width, f.height)
-        print("stage \(s)")
+        print("舞台 \(s)")
         if let path = args.options["frame-file"] { try? s.write(toFile: path, atomically: true, encoding: .utf8) }
     }
 

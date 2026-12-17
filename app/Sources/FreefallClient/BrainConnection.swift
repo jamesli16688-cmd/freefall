@@ -38,14 +38,14 @@ public final class BrainConnection: NSObject, URLSessionWebSocketDelegate {
         sentEvents += 1
         sentTap?(env)
         task?.send(.string(text)) { [weak self] err in
-            if let err { self?.closed("send failed: \(err.localizedDescription)") }
+            if let err { self?.closed("发送失败：\(err.localizedDescription)") }
         }
     }
 
     public func send(media: MediaFrame) {
         sentFrames += 1
         task?.send(.data(media.encoded())) { [weak self] err in
-            if let err { self?.closed("send failed: \(err.localizedDescription)") }
+            if let err { self?.closed("发送失败：\(err.localizedDescription)") }
         }
     }
 
@@ -82,6 +82,6 @@ public final class BrainConnection: NSObject, URLSessionWebSocketDelegate {
                            didCloseWith closeCode: URLSessionWebSocketTask.CloseCode, reason: Data?)
     {
         let r = reason.map { String(decoding: $0, as: UTF8.self) } ?? ""
-        closed("closed (\(closeCode.rawValue))\(r.isEmpty ? "" : ": " + r)")
+        closed("已关闭（\(closeCode.rawValue)）\(r.isEmpty ? "" : "：" + r)")
     }
 }

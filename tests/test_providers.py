@@ -203,7 +203,7 @@ def test_working_directory_config_cannot_reroute_keys_or_weaken_checks(monkeypat
     assert cfg.dexter_url == "" and cfg.key_envs["openai"] == ["OPENAI_API_KEY"]
     assert cfg.base_url("openai") == "https://api.openai.com/v1"
     assert cfg.base_url("ollama") == "http://localhost:9999/v1"  # the user config is trusted
-    assert "ignoring decider, risk_threshold, confirmations, dexter_url, keys, base_urls" in capsys.readouterr().err
+    assert "忽略 ./freefall.toml 中的 decider, risk_threshold, confirmations, dexter_url, keys, base_urls" in capsys.readouterr().err
     # An explicit --config path keeps full trust.
     explicit = load_config(tmp_path / "freefall.toml")
     assert explicit.decider == "fake" and explicit.confirmations is False
@@ -226,7 +226,7 @@ def test_working_folder_config_cannot_pick_where_voice_or_screen_go(tmp_path, mo
     defaults = Config()
     assert cfg.max_turns == 3  # harmless settings still apply
     assert cfg.stt == defaults.stt and cfg.provider == defaults.provider
-    assert "ignoring stt, provider" in capsys.readouterr().err
+    assert "忽略 ./freefall.toml 中的 stt, provider" in capsys.readouterr().err
     # An explicit --config path keeps full trust.
     explicit = load_config(tmp_path / "freefall.toml")
     assert explicit.stt == "deepseek:asr" and explicit.provider == "deepseek:deepseek-flash"
@@ -260,7 +260,7 @@ def test_working_folder_config_cannot_pick_where_frames_voice_or_logs_go(tmp_pat
     cfg = load_config()
     assert cfg.max_turns == 3  # harmless settings still apply
     assert getattr(cfg, key) == getattr(Config(), key)
-    assert f"ignoring {key} from ./freefall.toml" in capsys.readouterr().err
+    assert f"忽略 ./freefall.toml 中的 {key}" in capsys.readouterr().err
     # An explicit --config path keeps full trust.
     assert getattr(load_config(tmp_path / "freefall.toml"), key) == value
 
@@ -342,6 +342,6 @@ def test_anthropic_rejects_stream_without_message_stop(mock, monkeypatch):
         )
     )
     provider = get_provider("anthropic:test-model", cfg_with(monkeypatch, ANTHROPIC_API_KEY="fake-test-key"))
-    with pytest.raises(ProviderError, match="ended before message_stop"):
+    with pytest.raises(ProviderError, match="在 message_stop 前结束"):
         collect(provider, images=())
     assert provider.timing.done_at is None

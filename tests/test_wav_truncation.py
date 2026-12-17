@@ -17,7 +17,7 @@ def test_read_wav_rejects_missing_pcm_bytes(tmp_path, channels):
     path = tmp_path / "truncated.wav"
     write_pcm(path, channels, struct.pack("<h", 300) * channels * 2)
     path.write_bytes(path.read_bytes()[:-2])
-    with pytest.raises(ValueError, match="truncated PCM WAV"):
+    with pytest.raises(ValueError, match="PCM WAV 被截断"):
         read_wav(path)
 
 
@@ -26,7 +26,7 @@ def test_read_wav_rejects_an_incomplete_final_frame(tmp_path, channels, extra_by
     path = tmp_path / "partial.wav"
     # The data chunk declares exactly the bytes present, including the partial frame.
     write_pcm(path, channels, struct.pack("<h", 300) * channels * 2 + bytes(extra_bytes))
-    with pytest.raises(ValueError, match="incomplete final frame"):
+    with pytest.raises(ValueError, match="最后一帧不完整"):
         read_wav(path)
 
 

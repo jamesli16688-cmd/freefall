@@ -104,7 +104,7 @@ class QuartzBackend:
             self._layout_fp = fp
         stroke = self._char_table.get(key)
         if stroke is None:
-            raise ValueError("unavailable key in active layout")
+            raise ValueError("当前键盘布局中没有这个键")
         return stroke
 
     def post(self, e: OSEvent) -> None:

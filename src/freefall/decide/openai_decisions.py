@@ -55,7 +55,7 @@ class OpenAIDecisions:
 
 def create(model, config):
     if model and model != "gpt-6-luna":
-        raise ValueError("Decisions requires gpt-6-luna")
+        raise ValueError("Decisions 需要 gpt-6-luna")
     return OpenAIDecisions(
         api_key=config.api_key("openai"),
         base_url=config.base_url("openai") or "https://api.openai.com/v1",

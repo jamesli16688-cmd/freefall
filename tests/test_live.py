@@ -335,7 +335,7 @@ def test_provider_disconnect_releases_live_session_for_restart():
             assert s.live is not None and s.live is not old
             states = [c.kwargs for c in s.emit.await_args_list if c.args[0] == "live.state"]
             assert [state["on"] for state in states] == [True, False, True]
-            assert states[1]["error"] == "live session closed"
+            assert states[1]["error"] == "Live 会话已关闭"
         finally:
             await s.live_stop()
 
@@ -735,7 +735,7 @@ def test_make_backend_specs():
     try:
         make_backend("nope:x", cfg)
     except ValueError as exc:
-        assert "unknown live provider" in str(exc)
+        assert "未知 Live 供应商" in str(exc)
     else:
         raise AssertionError
 

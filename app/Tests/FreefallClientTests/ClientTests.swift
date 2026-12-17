@@ -292,12 +292,12 @@ import Testing
         // The brain gets a fixed line; only the local note names the app on top.
         let covered = ex.execute(.click(x: 200, y: 200, button: .left, count: 1), mapping: m)
         #expect(!covered.ok && covered.error == "off_target_window: blocked by another app's window")
-        #expect(covered.localNote == "Blocked by Slack")
+        #expect(covered.localNote == "被 Slack 挡住")
         #expect(!"\(covered.observedJSON)".contains("Slack"))
         // The menu bar belongs to the Window Server, not the target.
         let menuBar = ex.execute(.click(x: 40, y: 10, button: .left, count: 1), mapping: m)
         #expect(menuBar.error == "off_target_window: blocked by another app's window")
-        #expect(menuBar.localNote == "Blocked by Window Server")
+        #expect(menuBar.localNote == "被 Window Server 挡住")
         // A gap (no window under the point) has no blocker and no note.
         let gap = ex.execute(.click(x: 700, y: 500, button: .left, count: 1), mapping: m)
         #expect(gap.error?.hasPrefix("off_target_window: ") == true && !gap.error!.contains("blocked by"))
@@ -322,7 +322,7 @@ import Testing
         for owner in [nil, ""] as [String?] {
             let msg = Executor.offTarget(app: "FixtureApp", blocker: StackedWindow(x: 0, y: 0, w: 1, h: 1, isTarget: false, owner: owner))
             #expect(msg.error == "off_target_window: blocked by another app's window")
-            #expect(msg.localNote == "Blocked by another window")
+            #expect(msg.localNote == "被其他窗口挡住")
         }
     }
 

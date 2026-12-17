@@ -83,7 +83,7 @@ def test_voice_file_with_failed_transcription_reports_an_error(tmp_path, monkeyp
         args = SimpleNamespace(voice_file=str(path))
         cfg = SimpleNamespace(stt="openai:whisper-1", partial_every_s=10.0)
         try:
-            with pytest.raises(TranscriptionFailed, match=r"could not transcribe 1 utterance \(HTTP 503\)") as err:
+            with pytest.raises(TranscriptionFailed, match=r"无法转写 1 段语音（HTTP 503）") as err:
                 await asyncio.wait_for(_voice_start(args, cfg, None, brain, lambda _: None), 10)
             assert "upstream" not in str(err.value) and "/internal" not in str(err.value)
         finally:
@@ -105,7 +105,7 @@ def test_a_failed_and_an_empty_transcript_is_a_failure_not_silence(tmp_path, mon
         args = SimpleNamespace(voice_file=str(path))
         cfg = SimpleNamespace(stt="openai:whisper-1", partial_every_s=10.0)
         try:
-            with pytest.raises(TranscriptionFailed, match="could not transcribe 1 utterance"):
+            with pytest.raises(TranscriptionFailed, match="无法转写 1 段语音"):
                 await asyncio.wait_for(_voice_start(args, cfg, None, brain, lambda _: None), 10)
         finally:
             await asyncio.gather(brain._voice_task, return_exceptions=True)

@@ -142,4 +142,4 @@ class FrameGuard:
 def check(jpeg: bytes, box: tuple[int, int, int, int], limit: float = MAX_LIT_OUTSIDE) -> None:
     frac = lit_outside(jpeg, box)
     if frac > limit:
-        raise RuntimeError(f"frame shows content outside the target app ({frac:.1%} lit); refusing to continue")
+        raise RuntimeError(f"画面显示了目标 App 之外的内容（{frac:.1%} 亮起）；拒绝继续")

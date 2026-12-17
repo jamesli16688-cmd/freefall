@@ -81,14 +81,14 @@ def check_url(url: str) -> str:
         parts = urlsplit(url)
         has_userinfo = parts.username is not None or parts.password is not None or "@" in parts.netloc
     except ValueError:
-        raise PointerError("dexter url is not a valid URL") from None
+        raise PointerError("dexter URL 不是有效 URL") from None
     # First, so no later error can print a URL that carries a key.
     if has_userinfo or "@" in url.split("/ws", 1)[0]:
-        raise PointerError("dexter url must not carry a user or password; set FREEFALL_DEXTER_KEY instead")
+        raise PointerError("dexter URL 不得带用户名或密码；请改设 FREEFALL_DEXTER_KEY")
     if parts.scheme not in ("ws", "wss") or not parts.hostname:
-        raise PointerError(f"dexter url must be ws:// or wss://host:port/ws (got scheme {parts.scheme or 'none'!r})")
+        raise PointerError(f"dexter URL 必须是 ws:// 或 wss://host:port/ws 形式（收到 scheme {parts.scheme or 'none'!r}）")
     if parts.path != "/ws" or parts.query or parts.fragment:
-        raise PointerError("dexter-server speaks on the /ws path only")
+        raise PointerError("dexter-server 只在 /ws 路径上通信")
     return url
 
 
@@ -110,7 +110,7 @@ async def probe(url: str, key: str | None = None, timeout: float = 3.0, connect:
     try:
         ws = await asyncio.wait_for(pointer._open(), timeout)
     except Exception as exc:
-        raise PointerError(f"cannot reach {url} ({type(exc).__name__})") from exc
+        raise PointerError(f"无法连接 {url}（{type(exc).__name__}）") from exc
     try:
         await ws.send(wire.config(pointer.package_version))
         _, cfg = await pointer._expect(ws, {"server_config"}, timeout)
@@ -118,7 +118,7 @@ async def probe(url: str, key: str | None = None, timeout: float = 3.0, connect:
         raise
     except Exception as exc:
         raise PointerError(
-            f"{url} answered but not as a dexter-server ({type(exc).__name__}: {str(exc)[:120]})"
+            f"{url} 有响应，但不是 dexter-server（{type(exc).__name__}: {str(exc)[:120]}）"
         ) from exc
     finally:
         try:
@@ -126,7 +126,7 @@ async def probe(url: str, key: str | None = None, timeout: float = 3.0, connect:
         except Exception:
             pass
     ms = (time.perf_counter() - t0) * 1000
-    return f"model {cfg.model or 'unnamed'}, {cfg.control_hz} Hz, handshake {ms:.0f} ms"
+    return f"模型 {cfg.model or '未命名'}, {cfg.control_hz} Hz, 握手 {ms:.0f} ms"
 
 
 def cleartext_remote(url: str) -> bool:
@@ -236,12 +236,12 @@ class DexterPointer:
         while True:
             left = deadline - time.monotonic()
             if left <= 0:
-                raise PointerError(f"no {'/'.join(sorted(kinds))} from dexter-server in {timeout:.0f} s")
+                raise PointerError(f"{timeout:.0f} 秒内 dexter-server 没有发来 {'/'.join(sorted(kinds))}")
             kind, value = wire.decode(await asyncio.wait_for(ws.recv(), left))
             if kind in kinds:
                 return kind, value
             if kind not in ("obs_ack", "keepalive", "actions"):
-                raise PointerError(f"unexpected {kind} from dexter-server")
+                raise PointerError(f"dexter-server 发来了意外的 {kind}")
 
     # ------------------------------------------------------------ run
     async def point(
@@ -292,7 +292,7 @@ class DexterPointer:
         await ws.send(wire.config(self.package_version))
         _, cfg = await self._expect(ws, {"server_config"}, OPEN_TIMEOUT_S)
         if not cfg.image_on_every_capture or cfg.combine != "play_steps":
-            raise PointerError("this dexter-server does not serve a step model")
+            raise PointerError("此 dexter-server 不提供 step 模型")
         size = (frame.width, frame.height)
         display = Rect(0, 0, *size)
         box = lit_bbox(img)
@@ -303,10 +303,10 @@ class DexterPointer:
             await ws.send(wire.view(display, display))
             kind, value = await self._expect(ws, {"view_set", "view_refused"}, OPEN_TIMEOUT_S)
         if kind == "view_refused":
-            raise PointerError(f"dexter-server refused the {size[0]}x{size[1]} frame: {value}")
+            raise PointerError(f"dexter-server 拒绝了 {size[0]}x{size[1]} 画面：{value}")
         capture: Rect = value
         if capture.x < 0 or capture.y < 0 or capture.x + capture.w > size[0] or capture.y + capture.h > size[1]:
-            raise PointerError(f"dexter-server set a view {capture} outside the {size[0]}x{size[1]} frame")
+            raise PointerError(f"dexter-server 把视图 {capture} 设到了 {size[0]}x{size[1]} 画面之外")
         lane = Lane(capture, cursor=(capture.x + capture.w // 2, capture.y + capture.h // 2))
         await ws.send(wire.warmup(self._encode(img, capture, lane.cursor)))
         await self._expect(ws, {"warmup_done"}, WARMUP_TIMEOUT_S)
@@ -376,9 +376,9 @@ class DexterPointer:
                 if kind != "actions":
                     if kind in ("obs_ack", "keepalive"):
                         continue
-                    raise PointerError(f"unexpected {kind} during a session")
+                    raise PointerError(f"会话中出现意外的 {kind}")
                 if value.session_id != sid:
-                    raise PointerError("actions for another session")
+                    raise PointerError("动作属于另一个会话")
                 sent = requested_at.pop(value.read_frame_id, None)
                 if sent is not None:
                     result.step_ms.append((time.perf_counter() - sent) * 1000)

@@ -24,7 +24,7 @@ def test_doctor_reports_explicit_config_errors_before_checking_permissions(kind,
     assert main(["doctor", "--config", str(path)]) == 2
     captured = capsys.readouterr()
     assert str(path) in captured.err
-    assert "config" in captured.err.lower()
+    assert "配置" in captured.err
     assert captured.out == ""
 
 

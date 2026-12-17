@@ -109,7 +109,7 @@ class Feed:
         netloc = host if parts.port is None else f"{host}:{parts.port}"
         if parts.scheme != self.scheme or netloc not in self.allowed or parts.username or parts.password:
             raise UpdateError(
-                f"Refused a download from {parts.scheme}://{netloc or '?'}: updates come only from GitHub over HTTPS."
+                f"已拒绝从 {parts.scheme}://{netloc or '?'} 下载：更新只能通过 HTTPS 来自 GitHub。"
             )
 
     @classmethod
@@ -122,7 +122,7 @@ class Feed:
         except ValueError:
             loop = False
         if parts.scheme != "http" or not loop or parts.port is None:
-            raise UpdateError(f"{TEST_FEED_ENV} must be http://127.0.0.1:PORT, got {base!r}")
+            raise UpdateError(f"{TEST_FEED_ENV} 必须是 http://127.0.0.1:PORT 形式，收到的是 {base!r}")
         netloc = f"{host}:{parts.port}"
         root = f"http://{netloc}"
         return cls(
@@ -141,7 +141,7 @@ def default_feed(environ: dict | None = None) -> Feed:
     if not test:
         return Feed()
     keys = env.get(TEST_KEYS_ENV)
-    print(f"note: update feed is the local test feed {test}", file=sys.stderr)
+    print(f"note: 更新源是本地测试源 {test}", file=sys.stderr)
     return Feed.loopback(test, keys_file=Path(keys) if keys else None)
 
 
@@ -181,26 +181,26 @@ def _open(feed: Feed, url: str, accept: str, timeout: float):
             location = resp.getheader("Location")
             conn.close()
             if not location:
-                raise UpdateError("GitHub sent a redirect without a destination.")
+                raise UpdateError("GitHub 发来了一个没有目标地址的重定向。")
             url = urljoin(url, location)
             continue
         if resp.status != 200:
             conn.close()
             if resp.status == 404:
-                raise UpdateError("The release or one of its files was not found on GitHub.")
+                raise UpdateError("在 GitHub 上找不到该发布版或其某个文件。")
             if resp.status in (403, 429):
-                raise UpdateError("GitHub is limiting requests right now. Try again in an hour.")
-            raise UpdateError(f"GitHub answered {resp.status}. Try again later.")
+                raise UpdateError("GitHub 目前正在限制请求。请一小时后再试。")
+            raise UpdateError(f"GitHub 返回 {resp.status}。请稍后再试。")
         return conn, resp
-    raise UpdateError("Too many redirects from GitHub.")
+    raise UpdateError("GitHub 重定向次数过多。")
 
 
 def _network_words(exc: BaseException) -> str:
     if isinstance(exc, TimeoutError) or "timed out" in str(exc):
-        return "GitHub did not answer within 10 seconds. Check your connection and try again."
+        return "GitHub 在 10 秒内没有响应。请检查网络连接后重试。"
     if isinstance(exc, ssl.SSLError):
-        return "The secure connection to GitHub failed, so nothing was downloaded."
-    return "Could not reach GitHub. Check your connection and try again."
+        return "与 GitHub 的安全连接失败，因此没有下载任何内容。"
+    return "无法连接 GitHub。请检查网络连接后重试。"
 
 
 def fetch(feed: Feed, url: str, cap: int, accept: str = "application/octet-stream", timeout: float = TIMEOUT) -> bytes:
@@ -216,7 +216,7 @@ def fetch(feed: Feed, url: str, cap: int, accept: str = "application/octet-strea
                 return bytes(out)
             out += chunk
             if len(out) > cap:
-                raise UpdateError("A file from GitHub was larger than allowed, so it was refused.")
+                raise UpdateError("GitHub 上的某个文件超过允许大小，已拒绝。")
     finally:
         conn.close()
 
@@ -225,7 +225,7 @@ def fetch(feed: Feed, url: str, cap: int, accept: str = "application/octet-strea
 def parse_version(text: str) -> tuple[int, int, int]:
     m = SEMVER.fullmatch(text.strip())
     if not m:
-        raise UpdateError(f"{text!r} is not a version like 1.2.3.")
+        raise UpdateError(f"{text!r} 不是 1.2.3 这样的版本号。")
     return tuple(int(g) for g in m.groups())  # type: ignore[return-value]
 
 
@@ -259,10 +259,10 @@ def load_keys(path: Path | None = None) -> list[bytes]:
     except FileNotFoundError:
         return []
     except (OSError, ValueError):
-        raise UpdateError("This build's update key file is damaged, so no update can be verified.") from None
+        raise UpdateError("此构建的更新密钥文件已损坏，无法验证任何更新。") from None
     entries = data.get("keys") if isinstance(data, dict) else None
     if not isinstance(entries, list):
-        raise UpdateError("This build's update key file is damaged, so no update can be verified.")
+        raise UpdateError("此构建的更新密钥文件已损坏，无法验证任何更新。")
     keys = []
     for e in entries:
         raw = e.get("ed25519") if isinstance(e, dict) else None
@@ -271,7 +271,7 @@ def load_keys(path: Path | None = None) -> list[bytes]:
         except (binascii.Error, ValueError):
             key = b""
         if len(key) != 32:
-            raise UpdateError("This build's update key file has a key that is not an Ed25519 public key.")
+            raise UpdateError("此构建的更新密钥文件中有不是 Ed25519 公钥的密钥。")
         keys.append(key)
     return keys
 
@@ -281,20 +281,20 @@ def verify_signature(manifest: bytes, signature_b64: bytes, keys: list[bytes]) -
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
     if not keys:
-        raise UpdateError("This build has no update key, so no update can be verified.")
+        raise UpdateError("此构建没有更新密钥，无法验证任何更新。")
     try:
         sig = base64.b64decode(b"".join(signature_b64.split()), validate=True)
     except (binascii.Error, ValueError):
-        raise UpdateError("The update's signature is not readable, so the update was refused.") from None
+        raise UpdateError("更新的签名无法读取，已拒绝该更新。") from None
     if len(sig) != 64:
-        raise UpdateError("The update's signature is not readable, so the update was refused.")
+        raise UpdateError("更新的签名无法读取，已拒绝该更新。")
     for key in keys:
         try:
             Ed25519PublicKey.from_public_bytes(key).verify(sig, manifest)
             return
         except InvalidSignature:
             continue
-    raise UpdateError("The update is not signed by Freefall's update key, so it was refused.")
+    raise UpdateError("该更新不是用 Freefall 的更新密钥签名的，已拒绝。")
 
 
 # ---------------------------------------------------------------- manifest
@@ -319,40 +319,40 @@ class Manifest:
 
 def parse_manifest(raw: bytes) -> Manifest:
     """Schema 1 exactly (shared with the release workflow). Anything else is refused."""
-    bad = "The update's manifest is not valid, so the update was refused"
+    bad = "更新清单无效，已拒绝该更新"
     try:
         data = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
-        raise UpdateError(f"{bad} (not JSON).") from None
+        raise UpdateError(f"{bad}（不是 JSON）。") from None
     if not isinstance(data, dict) or set(data) != TOP_KEYS:
-        raise UpdateError(f"{bad} (unexpected fields).")
+        raise UpdateError(f"{bad}（字段不符合预期）。")
     if data["schema"] != 1 or isinstance(data["schema"], bool):
-        raise UpdateError(f"{bad} (schema {data['schema']!r}, this build reads 1).")
+        raise UpdateError(f"{bad}（schema {data['schema']!r}，此构建读取 1）。")
     version, tag = data["version"], data["tag"]
     if not isinstance(version, str) or not SEMVER.fullmatch(version) or tag != f"v{version}":
-        raise UpdateError(f"{bad} (version {version!r}, tag {tag!r}).")
+        raise UpdateError(f"{bad}（版本 {version!r}，标签 {tag!r}）。")
     for k in ("published", "notes_url"):
         if not isinstance(data[k], str):
             raise UpdateError(f"{bad} ({k}).")
     if not isinstance(data["assets"], dict):
-        raise UpdateError(f"{bad} (assets).")
+        raise UpdateError(f"{bad}（assets）。")
     assets = {}
     for plat, a in data["assets"].items():
         if plat not in ASSET_KEYS or not isinstance(a, dict) or set(a) != ASSET_KEYS[plat]:
-            raise UpdateError(f"{bad} (asset {plat!r}).")
+            raise UpdateError(f"{bad}（asset {plat!r}）。")
         name, digest, size = a["name"], a["sha256"], a["size"]
         if not isinstance(name, str) or not ASSET_NAME.fullmatch(name) or ".." in name:
-            raise UpdateError(f"{bad} (asset name {name!r}).")
+            raise UpdateError(f"{bad}（asset 名称 {name!r}）。")
         if not isinstance(digest, str) or not SHA256_HEX.fullmatch(digest):
-            raise UpdateError(f"{bad} (sha256 of {name}).")
+            raise UpdateError(f"{bad}（{name} 的 sha256）。")
         if not isinstance(size, int) or isinstance(size, bool) or not 0 < size <= MAX_ASSET_BYTES:
-            raise UpdateError(f"{bad} (size of {name}).")
+            raise UpdateError(f"{bad}（{name} 的大小）。")
         extra = {k: a[k] for k in ("team_id", "publisher") if k in a}
         for k, v in extra.items():
             if v is not None and not (isinstance(v, str) and 0 < len(v) <= 200):
-                raise UpdateError(f"{bad} ({k} of {name}).")
+                raise UpdateError(f"{bad}（{name} 的 {k}）。")
         if extra.get("team_id") is not None and not re.fullmatch(r"[A-Z0-9]{10}", extra["team_id"]):
-            raise UpdateError(f"{bad} (team_id of {name}).")
+            raise UpdateError(f"{bad}（{name} 的 team_id）。")
         assets[plat] = Asset(plat, name, digest, size, **extra)
     return Manifest(version, tag, data["published"], data["notes_url"], assets)
 
@@ -421,8 +421,8 @@ def check(
         return {
             **base,
             "status": "no_key",
-            "message": "This build has no update key, so it cannot verify updates. Download new versions "
-            "from the releases page.",
+            "message": "此构建没有更新密钥，无法验证更新。请从发布页面"
+            "下载新版本。",
         }
     found = _find(feed, current, platform, keys, timeout)
     if isinstance(found, dict):
@@ -435,25 +435,25 @@ def _find(feed: Feed, current: tuple[int, int, int], platform: str, keys: list[b
     try:
         releases = json.loads(raw)
     except ValueError:
-        raise UpdateError("GitHub's answer was not readable. Try again later.") from None
+        raise UpdateError("GitHub 的响应无法读取。请稍后再试。") from None
     rel = pick_release(releases, current)
     if rel is None:
-        return {"status": "up_to_date", "message": "Freefall is up to date."}
+        return {"status": "up_to_date", "message": "Freefall 已是最新版本。"}
     tag = rel["tag_name"]
     manifest_raw = fetch(feed, feed.asset_url(tag, MANIFEST_NAME), MAX_MANIFEST_BYTES, timeout=timeout)
     sig = fetch(feed, feed.asset_url(tag, SIGNATURE_NAME), MAX_SIGNATURE_BYTES, timeout=timeout)
     verify_signature(manifest_raw, sig, keys)  # before anything in it is trusted
     m = parse_manifest(manifest_raw)
     if m.tag != tag:
-        raise UpdateError(f"The signed manifest is for {m.tag}, not {tag}, so the update was refused.")
+        raise UpdateError(f"已签名的清单对应 {m.tag}，不是 {tag}，已拒绝该更新。")
     if parse_version(m.version) <= current:
-        raise UpdateError("The update would go back to an older version, so it was refused.")
+        raise UpdateError("该更新会回退到旧版本，已拒绝。")
     asset = m.assets.get(platform)
     if asset is None:
         return {
             "status": "no_build",
             "version": m.version,
-            "message": f"Freefall {m.version} has no build for this computer ({platform}).",
+            "message": f"Freefall {m.version} 没有适用于这台电脑（{platform}）的构建。",
         }
     return Found(m, asset, feed.download_base + f"/{feed.repo}/releases/tag/{tag}")
 
@@ -475,7 +475,7 @@ def download(
     platform = platform or platform_id()
     keys = load_keys(feed.keys_file)
     if not keys:
-        raise UpdateError("This build has no update key, so it cannot verify updates.")
+        raise UpdateError("此构建没有更新密钥，无法验证更新。")
     found = _find(feed, current, platform, keys, timeout)
     if isinstance(found, dict):
         raise UpdateError(found["message"])
@@ -502,7 +502,7 @@ def download(
                     got += len(chunk)
                     if got > a.size:
                         raise UpdateError(
-                            "The download was larger than the signed manifest says, so it was refused and deleted."
+                            "下载内容比已签名清单所说的更大，已拒绝并删除。"
                         )
                     digest.update(chunk)
                     fh.write(chunk)
@@ -511,10 +511,10 @@ def download(
         finally:
             conn.close()
         if got != a.size:
-            raise UpdateError("The download stopped early. Try again.")
+            raise UpdateError("下载提前中断。请重试。")
         if digest.hexdigest() != a.sha256:
             raise UpdateError(
-                "The download does not match the signed manifest (SHA-256), so it was refused and deleted."
+                "下载内容与已签名清单不符（SHA-256），已拒绝并删除。"
             )
         os.replace(part, final)
         ok = True
@@ -562,8 +562,8 @@ def cmd_update(args) -> int:
 
 def _sentence(out: dict) -> str:
     if out["status"] == "downloaded":
-        return f"Freefall {out['version']} downloaded and verified: {out['path']}"
-    return f"Freefall {out['version']} is available (you have {out['current']}). Notes: {out['notes_url']}"
+        return f"Freefall {out['version']} 已下载并验证：{out['path']}"
+    return f"Freefall {out['version']} 已可用（你当前是 {out['current']}）。说明：{out['notes_url']}"
 
 
 def _own_version() -> str:
@@ -573,17 +573,17 @@ def _own_version() -> str:
 
 
 def add_parser(sub) -> None:
-    u = sub.add_parser("update", help="check GitHub for a signed newer release, or download and verify it")
+    u = sub.add_parser("update", help="在 GitHub 上检查已签名的新版本，或下载并验证它")
     usub = u.add_subparsers(dest="update_cmd", required=True)
     for name, text in (
-        ("check", "say whether a verified newer release exists (one GET)"),
-        ("download", "download the installer and verify it; prints its path"),
+        ("check", "查看是否有已验证的新版本（一次 GET）"),
+        ("download", "下载安装程序并验证；打印其路径"),
     ):
         sp = usub.add_parser(name, help=text)
-        sp.add_argument("--json", action="store_true", help="print one JSON object")
-        sp.add_argument("--current", help="the installed version (default: this brain's)")
-        sp.add_argument("--platform", choices=PLATFORMS, help="default: this computer")
+        sp.add_argument("--json", action="store_true", help="打印一个 JSON 对象")
+        sp.add_argument("--current", help="已安装的版本（默认：此核心服务的版本）")
+        sp.add_argument("--platform", choices=PLATFORMS, help="默认：这台电脑")
         if name == "download":
-            sp.add_argument("--to", required=True, metavar="DIR", help="folder for the verified file (created 0700)")
-            sp.add_argument("--progress", action="store_true", help="JSON progress lines on stderr")
+            sp.add_argument("--to", required=True, metavar="DIR", help="存放已验证文件的文件夹（以 0700 创建）")
+            sp.add_argument("--progress", action="store_true", help="在 stderr 输出 JSON 进度行")
         sp.set_defaults(func=cmd_update)

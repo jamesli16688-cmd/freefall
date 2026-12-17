@@ -152,7 +152,7 @@ def test_windows_send_shortcuts_confirm_by_rule(monkeypatch):
     gate = SafetyGate(FakeDecider({"risk": 0}), platform="windows")
     for combo in ("ctrl+enter", "alt+s"):
         v = asyncio.run(gate.check(parse_line(f"press {combo}")))
-        assert v.action == "confirm" and v.reason.startswith("sends:"), combo
+        assert v.action == "confirm" and v.reason.startswith("发送："), combo
 
 
 # ------------------------------------------------ 3. Second-step dialogs
@@ -263,7 +263,7 @@ def test_an_id_counts_when_the_title_is_an_icon():
 def test_release_on_delete_asks_and_lets_go_where_it_was_pressed(monkeypatch):
     script = 'move 10 16\nhold mouse\nmove 70 74\nrelease mouse\ndone "deleted"\n'
     ran, asked = run(monkeypatch, [REPORT, DELETE], script)
-    assert asked == ['release mouse (button "Delete selected") (held: mouse)']
+    assert asked == ['release mouse (button "Delete selected")（按住：mouse）']
     # Refused: the pointer goes back to where the button went down, then lets go.
     assert ran[:3] == ["move 10 16", "hold mouse", "move 70 74"]
     assert ran[3:] == ["move 10 16", "release mouse"]

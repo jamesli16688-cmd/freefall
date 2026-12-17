@@ -301,7 +301,7 @@ def test_unreachable_server_is_an_error_not_a_crash():
         return await p.point("Click OK", frames=ring_with(masked_jpeg()), dispatch=None)
 
     result = asyncio.run(go())
-    assert result.status == "error" and "cannot reach" in result.detail
+    assert result.status == "error" and "无法连接" in result.detail
 
 
 # ---------------------------------------------------------------- brain
@@ -486,7 +486,7 @@ def test_pointer_config_and_url_rules(monkeypatch, empty_config):
     for local in ("ws://127.0.0.2:8770/ws", "ws://localhost:8770/ws", "ws://[::1]:8770/ws"):
         assert not cleartext_remote(local) and pointer_url("dexter:" + local, cfg)
     assert cleartext_remote("ws://gpu.local:8765/ws")  # a name may resolve anywhere
-    with pytest.raises(PointerError, match="userinfo|user or password"):
+    with pytest.raises(PointerError, match="用户名或密码"):
         pointer_url("dexter:wss://" + "me:secret" + chr(64) + "gpu.example/ws", cfg)  # user:pass in the URL
 
 
@@ -516,9 +516,9 @@ def test_url_errors_never_print_a_secret():
 
 def test_remote_cleartext_needs_an_explicit_opt_in(monkeypatch, empty_config):
     cfg = load_config(empty_config)
-    with pytest.raises(PointerError, match="unencrypted"):
+    with pytest.raises(PointerError, match="不加密"):
         pointer_url("dexter:ws://10.0.0.5:8765/ws", cfg)
-    with pytest.raises(PointerError, match="unencrypted"):
+    with pytest.raises(PointerError, match="不加密"):
         pointer_url("dexter:ws://gpu.example:8765/ws", cfg)
     monkeypatch.setenv("FREEFALL_DEXTER_ALLOW_CLEARTEXT", "1")
     cfg = load_config(empty_config)
@@ -528,24 +528,24 @@ def test_remote_cleartext_needs_an_explicit_opt_in(monkeypatch, empty_config):
 
 def test_doctor_pointer_check():
     line, fix = pointer_check(Config())
-    assert line.startswith("off") and fix is None
+    assert line.startswith("关闭") and fix is None
     line, fix = pointer_check(Config(pointer="dexter"))
-    assert "MISCONFIGURED" in line and "FREEFALL_DEXTER_URL" in fix
+    assert "配置有误" in line and "FREEFALL_DEXTER_URL" in fix
 
     async def up(url, key):
-        return "model dexter-1-0.8b, 30 Hz, handshake 4 ms"
+        return "模型 dexter-1-0.8b, 30 Hz, 握手 4 ms"
 
     async def down(url, key):
         raise PointerError("cannot reach it")
 
     line, fix = pointer_check(Config(pointer="dexter:ws://127.0.0.1:8770/ws"), probe=up)
-    assert "ok, model dexter-1-0.8b" in line and fix is None
+    assert "ok, 模型 dexter-1-0.8b" in line and fix is None
     line, fix = pointer_check(Config(pointer="dexter:ws://10.1.2.3:8765/ws"), probe=up)
-    assert "MISCONFIGURED" in line and "unencrypted" in fix
+    assert "配置有误" in line and "不加密" in fix
     line, fix = pointer_check(Config(pointer="dexter:ws://10.1.2.3:8765/ws", dexter_allow_cleartext=True), probe=up)
-    assert "WARNING" in line and "unencrypted" in line and fix is None
+    assert "警告" in line and "不加密" in line and fix is None
     line, fix = pointer_check(Config(pointer="dexter:ws://127.0.0.1:8770/ws"), probe=down)
-    assert "NOT REACHABLE" in line and "dexter-server" in fix
+    assert "无法连接" in line and "dexter-server" in fix
 
 
 def test_probe_handshake_sends_no_frames():

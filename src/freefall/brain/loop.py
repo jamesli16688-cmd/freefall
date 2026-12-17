@@ -336,7 +336,7 @@ class Brain:
         try:
             answers = await asyncio.wait_for(self.decider.decide(questions, text=text, images=list(images)), 8.0)
         except Exception as exc:
-            self.print(f"decide {','.join(q.name for q in questions)} failed: {type(exc).__name__}: {str(exc)[:120]}")
+            self.print(f"判定 {','.join(q.name for q in questions)} 失败：{type(exc).__name__}: {str(exc)[:120]}")
             self._log("decision_error", questions=[q.name for q in questions], error=str(exc)[:300])
             return None
         ms = (time.perf_counter() - t0) * 1000
@@ -378,9 +378,9 @@ class Brain:
         center = m.to_shot(el.x + el.w / 2, el.y + el.h / 2) if el.w else None
         if center and self.space == NORM1000:
             center = (round(center[0] * 1000 / frame.width), round(center[1] * 1000 / frame.height))
-        where = f" at {center[0]} {center[1]}" if center else ""
+        where = f" 位于 {center[0]} {center[1]}" if center else ""
         self.hints.append(f"User most likely means: {answers[0].choice}{where}")
-        self.print(f"target -> {answers[0].choice}{where}")
+        self.print(f"目标 -> {answers[0].choice}{where}")
 
     # ---------------------------------------------------------------- dispatch
     def refuses(self, cmd: Command) -> bool:
@@ -424,7 +424,7 @@ class Brain:
                     f"{cmd.as_written} refused: in Background mode keys reach only the app in front, so system "
                     f"shortcuts (app search, the app switcher) do nothing. {how} The rest of that turn was skipped."
                 )
-                self.print(f"  REFUSED {cmd.raw}: background mode")
+                self.print(f"  已拒绝 {cmd.raw}：后台模式")
                 self._log("background_refused", line=cmd.raw)
             self._finish_timing(timing)
             return
@@ -433,7 +433,7 @@ class Brain:
             f"{cmd.as_written} refused: Guide mode never acts. Show it with point, circle or arrow "
             "and let the user do it."
         )
-        self.print(f"  REFUSED {cmd.raw}: guide mode")
+        self.print(f"  已拒绝 {cmd.raw}：引导模式")
         self._log("guide_refused", line=cmd.raw)
         self._finish_timing(timing)
 
@@ -453,7 +453,7 @@ class Brain:
         timing.extra["soft"] = True
         self.confirmed.append(f"{cmd.as_written} (not drawn: {why})")
         self.feedback.append(f"{cmd.as_written} not drawn: {why}")
-        self.print(f"  NOT DRAWN {cmd.raw}: {why}")
+        self.print(f"  未绘制 {cmd.raw}：{why}")
         self._log("draw_refused", line=cmd.raw, reason=why)
         self._finish_timing(timing)
         return True
@@ -646,7 +646,7 @@ class Brain:
         self._pointer_at = at
         for c in (back, release):
             done = asyncio.get_running_loop().create_future()
-            done.set_result(Verdict("allow", "release where pressed (the release was refused)"))
+            done.set_result(Verdict("allow", "在按下处释放（释放被拒绝）"))
             now = self.clock.now()
             t = ActionTiming(
                 timing.turn, timing.index, f"{c.raw}  [release where pressed]", timing.frame_t, now, now, now, now
@@ -664,7 +664,7 @@ class Brain:
                 # Not let go here, where the drag got to: releasing held
                 # input (the executor, or the client's own stop) takes the
                 # button back to where it went down first.
-                self.print(f"  {c.raw} did not run: held input is let go where the button went down")
+                self.print(f"  {c.raw} 未运行：按住的输入在按钮按下处释放")
                 return
 
     def _snap(self, cmd: Command) -> Command:
@@ -714,13 +714,13 @@ class Brain:
             if assessment is not None:
                 assessment.cancel()
             # Close the client's pending check without asking or posting the action.
-            await self.gate.finalize(cmd, Verdict("deny", "repeated action"))
+            await self.gate.finalize(cmd, Verdict("deny", "重复动作"))
             timing.dispatched_t = self.clock.now()
             timing.extra["verdict"] = "deny"
             timing.extra["repeat_skipped"] = True
             self._repeat_blocked.append("type [redacted]" if cmd.verb in ("type", "el_type") else cmd.as_written)
             self.confirmed.append(f"{cmd.as_written} (skipped: the same action already ran in the last two turns)")
-            self.print(f"  SKIPPED {cmd.raw}: repeated")
+            self.print(f"  已跳过 {cmd.raw}：重复")
             self._log("repeat_skipped", line=cmd.raw)
             self._finish_timing(timing)
             return
@@ -742,12 +742,12 @@ class Brain:
             self.print(f'say: "{cmd.args["text"]}"')
             self.said.append(cmd.args["text"])
         elif cmd.verb in ("answer", "el_answer"):
-            self.print(f"answer: {len(cmd.args['text'])} chars")
+            self.print(f"answer：{len(cmd.args['text'])} 个字符")
             self.said.append(cmd.args["text"])
         elif cmd.verb == "inspect":
             self._inspect(cmd, frame)
         elif cmd.verb == "done":
-            self._done_summary = cmd.args["text"] or "done"
+            self._done_summary = cmd.args["text"] or "已完成"
 
         if assessment is None:
             context = f"Task: {self.task}\nRecent: {'; '.join(self.confirmed[-4:])}"
@@ -758,7 +758,7 @@ class Brain:
             # With no known point, a refused release could not move back to
             # where the button went down: refuse the hold instead.
             assessment.cancel()
-            verdict = Verdict("deny", "hold mouse needs a move or click first, so a refused release can let go safely")
+            verdict = Verdict("deny", "hold mouse 前需要先 move 或 click，这样释放被拒绝时也能安全松开")
             self.feedback.append(
                 f"{cmd.as_written} refused: move the pointer to the start point first (move X Y), then hold mouse."
             )
@@ -776,7 +776,7 @@ class Brain:
                 self.draw_budget.release(cmd)
             timing.dispatched_t = self.clock.now()
             self.confirmed.append(f"{cmd.as_written} (denied: {verdict.reason})")
-            self.print(f"  DENIED {cmd.raw}: {verdict.reason}")
+            self.print(f"  已拒绝 {cmd.raw}：{verdict.reason}")
             self._finish_timing(timing)
             lets_go = cmd.verb == "release" and (
                 cmd.args.get("key") == "mouse" or (cmd.args.get("key") == "all" and self._held_at is not None)
@@ -786,7 +786,7 @@ class Brain:
             elif mouse and cmd.verb == "hold":
                 self._planned_held.discard("mouse")  # the button never went down
             self._not_run(cmd)  # the planned focus never happened
-            self._stop_on_refused(cmd, f"{cmd.verb} denied")  # after the let-go above, which a stop would skip
+            self._stop_on_refused(cmd, f"{cmd.verb} 被拒绝")  # after the let-go above, which a stop would skip
             return
         res = await self.executor.execute(
             replace(cmd, args={**cmd.args, "ax_only": True}) if verdict.fast else cmd, frame
@@ -796,7 +796,7 @@ class Brain:
             # client did not fall back to a click or keys at the element's
             # centre (`ax_only`). Check the line the normal way (the decider,
             # and the user if it asks), then send it without the flag.
-            self.print(f"  {cmd.raw}: AX focus failed, checking it the normal way")
+            self.print(f"  {cmd.raw}：AX 聚焦失败，改用常规方式检查")
             self._log("fast_path_fallback", line=cmd.raw)
             context = f"Task: {self.task}\nRecent: {'; '.join(self.confirmed[-4:])}"
             verdict = await self.gate.finalize(cmd, await self.gate.assess(cmd, frame, context, allow_fast=False))
@@ -834,7 +834,7 @@ class Brain:
             if cmd.verb in draw.ALL_DRAW_VERBS:
                 self.draw_budget.release(cmd)  # not on screen: its kept slot is free
             self.feedback.append(f"{cmd.as_written} failed: {res.error}")
-            self._stop_on_refused(cmd, f"{cmd.verb} failed: {res.error}")
+            self._stop_on_refused(cmd, f"{cmd.verb} 失败：{res.error}")
         self._finish_timing(timing)
 
     def _stop_on_refused(self, cmd: Command, why: str) -> None:
@@ -876,12 +876,12 @@ class Brain:
                 # The pointer lane may swallow it (Dexter's sender does): a
                 # line that raised is a failed line, so the run stops.
                 if self.stops_on_refused_line:
-                    self.killswitch.trigger(f"{line} inside {cmd.raw} failed with an error")
+                    self.killswitch.trigger(f"{cmd.raw} 中的 {line} 出错失败")
                 raise
             last = self.timings[-1] if self.timings else None
             ok = last is t and t.extra.get("verdict") != "deny" and not t.extra.get("error")
             if not ok and self.stops_on_refused_line:
-                self.killswitch.trigger(f"{line} inside {cmd.raw} was denied or failed")
+                self.killswitch.trigger(f"{cmd.raw} 中的 {line} 被拒绝或失败")
             return ok
 
         instruction = cmd.args["text"]
@@ -924,9 +924,9 @@ class Brain:
             gate += f" [{verdict.reason}]"
         evs = " ".join(e.describe() for e in events if e.kind != "sleep")
         if self.cfg.show_events and evs:
-            prefix = "would post" if self.cfg.dry_run else "posted"
+            prefix = "将发送" if self.cfg.dry_run else "已发送"
             self.print(f"  {prefix}: {evs}")
-        self.print(f"  gate: {gate} | {timing.format()}")
+        self.print(f"  安全门：{gate} | {timing.format()}")
 
     def _finish_timing(self, timing: ActionTiming) -> None:
         self.timings.append(timing)
@@ -1056,8 +1056,8 @@ class Brain:
         )
         messages = [Message("system", prompt), Message("user", context)]
         self.print(
-            f"turn {turn}: frame #{frame.seq} age {1000 * (request_t - obs_t):.0f} ms, "
-            f"{frame.width}x{frame.height}, {len(frame.jpeg) // 1024} KB -> {self.provider.name}"
+            f"第 {turn} 轮：帧 #{frame.seq}，距今 {1000 * (request_t - obs_t):.0f} ms，"
+            f"{frame.width}x{frame.height}，{len(frame.jpeg) // 1024} KB -> {self.provider.name}"
         )
         self._log(
             "turn",
@@ -1112,11 +1112,11 @@ class Brain:
             for p in parsed:
                 if done_queued:
                     # `done` ends the turn: lines the model wrote after it never run.
-                    self.print(f"ignored after done: {p.raw}")
+                    self.print(f"done 之后已忽略：{p.raw}")
                     self._log("after_done", turn=turn, raw=p.raw)
                     continue
                 if isinstance(p, Rejected):
-                    self.print(f"rejected: {p.raw!r} ({p.reason})")
+                    self.print(f"已拒绝：{p.raw!r}（{p.reason}）")
                     self.feedback.append(f"rejected {p.raw!r}: {p.reason}")
                     self._log("rejected", raw=p.raw, reason=p.reason)
                     continue
@@ -1160,7 +1160,7 @@ class Brain:
             await disp_task
         except (asyncio.CancelledError, Exception) as exc:
             if isinstance(exc, Exception):
-                self.print(f"provider error: {type(exc).__name__}: {str(exc)[:300]}")
+                self.print(f"供应商错误：{type(exc).__name__}: {str(exc)[:300]}")
                 self._log("provider_error", error=str(exc)[:500])
             children = [disp_task, *assessments, *watchers]
             for child in children:
@@ -1194,7 +1194,7 @@ class Brain:
         if n_cmds == 0:
             self.feedback.append("Your last reply had no valid command lines. Reply with commands only.")
             if parser.prose:
-                self.print(f"model prose (ignored): {parser.prose[-1][:160]!r}")
+                self.print(f"模型散文（已忽略）：{parser.prose[-1][:160]!r}")
         # App-response watchers keep running into the next turn: they only
         # fill in clocks, and the loop waits for the screen to react itself.
         # The dispatcher may have stopped after the provider's last chunk.
@@ -1232,7 +1232,7 @@ class Brain:
         self._prev_actions = list(acts)
         if len(self._repeat_blocked) == len(acts):
             result.status = "stuck"
-            result.error = ("skipped a third attempt at the same actions: " + "; ".join(self._repeat_blocked))[:300]
+            result.error = ("已跳过相同动作的第三次尝试：" + "; ".join(self._repeat_blocked))[:300]
             return True
         if self._repeat_streak == 1:
             self.feedback.append(
@@ -1262,7 +1262,7 @@ class Brain:
                 [dq.needs_replan()], text=f"Task: {self.task}\nPlan so far: {plan}", images=[f]
             )
             if answers and (answers[0].probability or 0) >= 0.6:
-                self.print(f"needs_replan p={answers[0].probability:.2f}: stopping this turn")
+                self.print(f"needs_replan p={answers[0].probability:.2f}：停止本轮")
                 self.feedback.append("The screen changed unexpectedly; re-plan from the new screenshot.")
                 self.interrupt("needs_replan")
                 return
@@ -1337,13 +1337,13 @@ class Brain:
         )
         if not answers or answers[0].probability is None:
             return None
-        self.print(f"early step_done p={answers[0].probability:.2f} ({answers[0].latency_ms:.0f} ms)")
+        self.print(f"提前 step_done p={answers[0].probability:.2f}（{answers[0].latency_ms:.0f} ms）")
         return answers[0].probability
 
     async def _verify_done(self, summary: str) -> float | None:
         await self._settle()  # the done turn may have acted: judge the frame that shows it
         if why := self._app_check():
-            self.print(f"done refused: {why}")
+            self.print(f"done 被拒绝：{why}")
             self._log("done_check", ok=False, reason=why)
             self.feedback.append(f"You wrote done, but {why}. Check the screen and continue, or say what went wrong.")
             return 0.0
@@ -1358,7 +1358,7 @@ class Brain:
         if not answers or answers[0].probability is None:
             return None
         p = answers[0].probability
-        self.print(f"step_done p={p:.2f} ({answers[0].backend}, {answers[0].latency_ms:.0f} ms)")
+        self.print(f"step_done p={p:.2f}（{answers[0].backend}，{answers[0].latency_ms:.0f} ms）")
         return p
 
     # -------------------------------------------------------------------- run
@@ -1374,7 +1374,7 @@ class Brain:
             await self._let_go_bounded("run ended with an error or a cancel")
             released = self.executor.release_all()
             if released:
-                self.print(f"released held input: {' '.join(e.describe() for e in released)}")
+                self.print(f"已释放按住的输入：{' '.join(e.describe() for e in released)}")
             raise
 
     async def _run(self, task: str) -> RunResult:
@@ -1384,7 +1384,7 @@ class Brain:
             self.tasks.add(task, activate=True)
         first = await self.ring.wait_first(timeout=5.0)
         if first is None:
-            return RunResult("error", error="no frames captured (Screen Recording permission?)")
+            return RunResult("error", error="没有捕获到画面（屏幕录制权限？）")
         if self.transcript:
             await self.ground_target(self.transcript[-1], first)
         else:
@@ -1403,8 +1403,8 @@ class Brain:
                 await self._let_go_before_exit("interrupted")
                 released = self.executor.release_all()
                 if released:
-                    self.print(f"released held input: {' '.join(e.describe() for e in released)}")
-                self.print("interrupted: waiting for the user to be idle for 1.5 s")
+                    self.print(f"已释放按住的输入：{' '.join(e.describe() for e in released)}")
+                self.print("已打断：等待用户空闲 1.5 秒")
                 while self.user_idle and self.user_idle() < 1.5 and not self.killswitch.stopped:
                     await asyncio.sleep(0.1)
                 self.interrupted.clear()
@@ -1441,7 +1441,7 @@ class Brain:
                     self._hold = None
                     self._log("early_done", turn=turn, p=p)
                     result.status, result.verified_p = "done", p
-                    result.summary = f"verified complete by step_done (p={p:.2f}) without another planner turn"
+                    result.summary = f"已由 step_done 验证完成（p={p:.2f}），无需再进行一轮规划"
                     turn -= 1  # that planner turn was abandoned before it acted
                     break
                 self._hold.set()
@@ -1461,7 +1461,7 @@ class Brain:
                 # A turn whose lines were all refused gets another turn, with
                 # the refusals as feedback.
                 result.status = "done"
-                result.summary = self._done_summary or " ".join(self.said[-2:]) or "answered"
+                result.summary = self._done_summary or " ".join(self.said[-2:]) or "已回答"
                 break
             if self._done_summary is None and self._asked():
                 # The model needs the user (the prompt says: use say). Another
@@ -1477,7 +1477,7 @@ class Brain:
                 if self.cfg.verify_done and not self.cfg.dry_run and p is None:
                     # The action may have succeeded. A missing verdict is no reason to repeat it.
                     result.status, result.summary = "unverified", summary
-                    result.error = "model said done but step_done returned no verdict"
+                    result.error = "模型说已完成，但 step_done 没有返回判定"
                     break
                 if p is not None and p < self.cfg.done_threshold:
                     # Verification already waited for the screen. Count this
@@ -1485,18 +1485,18 @@ class Brain:
                     if not self.cfg.dry_run and self._after_repeat(changes0, result):
                         break
                     if not self.cfg.dry_run and turn < self.cfg.max_turns:
-                        self.print(f"not done yet: step_done p={p:.2f} < {self.cfg.done_threshold}, continuing")
+                        self.print(f"尚未完成：step_done p={p:.2f} < {self.cfg.done_threshold}，继续")
                         self.feedback.append(
                             f"Verifier thinks the task is not done yet (p={p:.2f}). Check the screen and continue."
                         )
                         self._done_summary = None
                         continue
-                    why = "dry-run: the screen never changes" if self.cfg.dry_run else "no turns left"
+                    why = "演练：屏幕从不变化" if self.cfg.dry_run else "没有剩余轮次"
                     result.status = "unverified"
                     result.summary = summary
                     result.error = (
-                        f"model said done but step_done p={p:.2f} < {self.cfg.done_threshold} "
-                        f"(the latest screenshot does not show the claimed effect; {why})"
+                        f"模型说已完成，但 step_done p={p:.2f} < {self.cfg.done_threshold} "
+                        f"（最新截图没有显示所声称的效果；{why}）"
                     )
                     break
                 result.status, result.summary = "done", summary
@@ -1514,7 +1514,7 @@ class Brain:
         await self._let_go_before_exit(f"run ended: {result.status}")
         released = self.executor.release_all()
         if released:
-            self.print(f"released held input: {' '.join(e.describe() for e in released)}")
+            self.print(f"已释放按住的输入：{' '.join(e.describe() for e in released)}")
         result.timings = self.timings
         for t in self.timings:
             self._log("timing", **t.to_dict())
@@ -1532,7 +1532,7 @@ class Brain:
 def timing_table(timings: list[ActionTiming]) -> str:
     cols = ["observation", "transport", "inference", "line", "dispatch", "app_response", "feedback", "total"]
     short = ["obs", "net", "inf", "line", "disp", "app", "fb", "total"]
-    head = f"{'#':>5}  {'command':<34}" + "".join(f"{s:>7}" for s in short)
+    head = f"{'#':>5}  {'命令':<34}" + "".join(f"{s:>7}" for s in short)
     rows = [head, "-" * len(head)]
     for t in timings:
         c = t.clocks()

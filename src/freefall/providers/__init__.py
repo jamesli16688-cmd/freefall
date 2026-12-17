@@ -59,12 +59,12 @@ def get_provider(spec: str, config: Config | None = None) -> Provider:
     vendor, model = split_spec(spec)
     mod_name = VENDORS.get(vendor)
     if mod_name is None:
-        raise ValueError(f"unknown provider vendor {vendor!r}; known: {', '.join(sorted(VENDORS))}")
+        raise ValueError(f"未知供应商 {vendor!r}；已知：{', '.join(sorted(VENDORS))}")
     if not model and vendor not in ("fake", "chatgpt", "codex"):  # chatgpt: = Codex's default model
-        raise ValueError(f"provider spec {spec!r} needs a model, e.g. {vendor}:<model>")
+        raise ValueError(f"供应商规格 {spec!r} 需要模型，如 {vendor}:<model>")
     try:
         module = importlib.import_module(f"{__name__}.{mod_name}")
     except ModuleNotFoundError as exc:
-        raise ValueError(f"provider {vendor!r} is not available in this build ({exc.name})") from exc
+        raise ValueError(f"供应商 {vendor!r} 在此构建中不可用（{exc.name}）") from exc
     extra = {"vendor": vendor} if mod_name == "openai_compatible" else {}
     return instantiate(module, "Provider", model, config, **extra)

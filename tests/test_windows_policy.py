@@ -124,7 +124,7 @@ def test_cli_dry_run_on_secondary_monitor(monkeypatch, tmp_path, capsys):
     assert cli.main(["run", "--text", "demo", "--no-tap"]) == 0
     assert regions[0] == {"left": -1280, "top": -80, "width": 1280, "height": 720}
     output = capsys.readouterr().out
-    assert "dry-run (nothing is injected)" in output
+    assert "演练模式（不注入任何输入）" in output
     assert "mouse_move(-639.5,280.5)" in output
 
 
@@ -134,4 +134,4 @@ def test_windows_cannot_disable_live_hooks(monkeypatch, capsys):
     monkeypatch.setattr(cli, "sys", SimpleNamespace(platform="win32"))
     monkeypatch.setattr(cli, "_run_async", lambda *_: pytest.fail("unexpected live input"))
     assert cli.main(["run", "--live", "--yes-live", "--provider", "ollama:test", "--no-tap"]) == 2
-    assert "requires the Esc" in capsys.readouterr().out
+    assert "需要 Esc 与用户输入钩子" in capsys.readouterr().out

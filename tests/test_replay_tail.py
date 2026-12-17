@@ -31,7 +31,7 @@ def test_replay_shows_timings_before_an_incomplete_final_record(tmp_path, capsys
     captured = capsys.readouterr()
     assert "provider=fake:offline" in captured.out
     assert 'say "hello"' in captured.out and "400" in captured.out
-    assert "line 3" in captured.err and "showing complete records only" in captured.err
+    assert "第 3 行" in captured.err and "只显示完整记录" in captured.err
 
 
 @pytest.mark.parametrize(
@@ -51,7 +51,7 @@ def test_replay_reports_other_malformed_records_without_a_traceback(tmp_path, ca
 
     assert main(["replay", str(path)]) == 1
     captured = capsys.readouterr()
-    assert "line 2" in captured.err and "cannot replay" in captured.err
+    assert "第 2 行" in captured.err and "无法回放" in captured.err
     assert not captured.out
 
 
@@ -69,5 +69,5 @@ def test_read_run_remains_strict_for_benchmark_callers(tmp_path):
     path = tmp_path / "partial.jsonl"
     path.write_text(log_lines({"type": "session"}) + '{"type":', encoding="utf-8")
 
-    with pytest.raises(ValueError, match="line 2"):
+    with pytest.raises(ValueError, match="第 2 行"):
         read_run(path)

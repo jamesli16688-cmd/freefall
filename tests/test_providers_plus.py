@@ -181,7 +181,7 @@ def test_vercel_chat_with_image_and_tool_call_round_trip(offline, server, monkey
 
 def test_vercel_needs_a_named_model_and_a_key(monkeypatch):
     monkeypatch.delenv("AI_GATEWAY_API_KEY", raising=False)
-    with pytest.raises(ValueError, match="needs a model"):
+    with pytest.raises(ValueError, match="需要模型"):
         get_provider("vercel:", Config())
     p = get_provider("vercel:openai/gpt-6-luna", Config())
     assert p.base_url == "https://ai-gateway.vercel.sh/v1"
@@ -245,8 +245,8 @@ def test_run_dry_run_with_vercel_against_the_fake_gateway(offline, server, monke
     )
     out = capsys.readouterr().out
     assert code == 0, out
-    assert "dry-run" in out and "cmd 1.1  click 40 50" in out and "would post: mouse_move(40.5,50.5)" in out
-    assert "result: done after 2 turn(s)" in out and "clicked Apply" in out
+    assert "演练模式" in out and "cmd 1.1  click 40 50" in out and "将发送：mouse_move(40.5,50.5)" in out
+    assert "结果：done，共 2 轮" in out and "clicked Apply" in out
     assert len(server.requests) == 2 and KEY not in out
     assert offline == []
 
@@ -357,14 +357,14 @@ def test_catalog_cache_fresh_stale_and_offline_fallback(offline, server, monkeyp
     # Network fails: the stale cache, with its date.
     server.routes[("GET", "/api/v1/models")] = lambda _: (503, "application/json", b"{}")
     stale = catalog.load("openrouter", cfg, now=lambda: t0 + 3 * catalog.TTL_S)
-    assert stale.source.startswith("stale cache") and "503" in stale.source
+    assert stale.source.startswith("旧缓存") and "503" in stale.source
     assert stale.fetched_at == t0 + catalog.TTL_S + 1 and stale.date.endswith("UTC")
     assert [m.id for m in stale.models] == [m.id for m in first.models]
 
 
 def test_catalog_with_no_network_and_no_cache_is_a_plain_error(offline, monkeypatch, tmp_path):
     monkeypatch.setenv("FREEFALL_OPENROUTER_BASE_URL", "http://127.0.0.1:9/api/v1")  # discard port: refused
-    with pytest.raises(catalog.CatalogError, match="no cached copy"):
+    with pytest.raises(catalog.CatalogError, match="没有缓存副本"):
         catalog.load("openrouter", Config(data_dir=str(tmp_path)))
 
 
@@ -377,7 +377,7 @@ def test_models_command_lists_only_qualifying_models(offline, server, monkeypatc
     out = capsys.readouterr().out
     assert "openrouter:google/gemini-3.1-flash-lite" in out
     assert "text/only" not in out and "vision/no-tools" not in out and "image/maker" not in out
-    assert "1 of 3" in out
+    assert "1 / 3" in out
     assert main(["models", "--config", str(conf), "--provider", "vercel", "--vision", "--tools", "--json"]) == 0
     data = json.loads(capsys.readouterr().out)
     assert data["vendor"] == "vercel" and [m["id"] for m in data["models"]] == ["openai/gpt-6-luna", "xai/grok-vision"]
@@ -426,7 +426,7 @@ def test_ollama_think_config_is_validated(tmp_path):
     with pytest.raises(ValueError, match="ollama.think"):
         load_config(conf)
     conf.write_text("[ollama]\nthinking = true\n")
-    with pytest.raises(ValueError, match="unknown keys"):
+    with pytest.raises(ValueError, match="未知键"):
         load_config(conf)
 
 
@@ -461,8 +461,8 @@ def test_doctor_lists_the_vercel_key_by_name_only(monkeypatch, capsys):
     monkeypatch.setattr(cli, "load_config", lambda *a, **k: Config(provider="vercel:openai/gpt-6-luna"))
     assert main(["doctor"]) == 0
     out = capsys.readouterr().out
-    assert "vercel" in out and "found in $AI_GATEWAY_API_KEY" in out and KEY not in out
-    assert "Its key AI_GATEWAY_API_KEY is available here" in out
+    assert "vercel" in out and "在 $AI_GATEWAY_API_KEY 中找到" in out and KEY not in out
+    assert "其密钥 AI_GATEWAY_API_KEY 在此可用" in out
 
 
 def test_vercel_key_shape_is_redacted():

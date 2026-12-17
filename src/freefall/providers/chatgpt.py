@@ -119,10 +119,10 @@ _BARE_KEY = re.compile(r"^[A-Za-z0-9_-]+$")
 _V1_APPROVALS = {"execCommandApproval", "applyPatchApproval"}
 _V2_APPROVALS = {"item/commandExecution/requestApproval", "item/fileChange/requestApproval"}
 
-SIGN_IN_HINT = "Run `codex login` in Terminal and choose Sign in with ChatGPT."
+SIGN_IN_HINT = "请在终端运行 `codex login` 并选择 Sign in with ChatGPT。"
 INSTALL_HINT = (
-    "Freefall could not find a trusted Codex CLI. Install it yourself (see developers.openai.com/codex), "
-    "run `codex login`, or set codex_bin / FREEFALL_CODEX_BIN to its absolute path."
+    "Freefall 找不到可信的 Codex CLI。请自行安装（见 developers.openai.com/codex）、"
+    "运行 `codex login`，或把 codex_bin / FREEFALL_CODEX_BIN 设为其绝对路径。"
 )
 
 
@@ -153,8 +153,8 @@ def ownership_issue() -> str | None:
     """Windows needs a native ownership check before we can trust a CLI."""
     if not hasattr(os, "getuid"):
         return (
-            "Freefall could not find a trusted Codex CLI because file ownership checks "
-            "are unavailable on this platform. Choose another provider."
+            "Freefall 找不到可信的 Codex CLI，因为此平台无法做文件所有权检查。"
+            "请选择其他供应商。"
         )
     return None
 
@@ -316,7 +316,7 @@ def available_features(codex: str, run: Callable[..., Any] = _run) -> set[str]:
     return {line.split()[0] for line in r.stdout.splitlines() if line.strip()}
 
 
-MCP_LIST_FAILED = "could not list Codex MCP servers, so Freefall cannot turn them off"
+MCP_LIST_FAILED = "无法列出 Codex MCP 服务器，Freefall 无法关闭它们"
 
 
 def mcp_server_names(codex: str, run: Callable[..., Any] = _run, flags: Sequence[str] = ()) -> list[str] | None:
@@ -348,8 +348,8 @@ def launch_argv(codex: str, run: Callable[..., Any] = _run) -> list[str]:
     missing = [f for f in REQUIRED_DISABLED if f not in features]
     if missing:
         raise ProviderError(
-            f"this Codex CLI cannot turn off {', '.join(missing)}, so Freefall will not run it. "
-            "Update Codex (`codex --version`) and try again."
+            f"此 Codex CLI 无法关闭 {', '.join(missing)}，Freefall 不会运行它。"
+            "请更新 Codex（`codex --version`）后重试。"
         )
     flags = [x for f in DISABLE_FEATURES if f in features for x in ("--disable", f)]
     names = mcp_server_names(codex, run, flags)
@@ -359,8 +359,8 @@ def launch_argv(codex: str, run: Callable[..., Any] = _run) -> list[str]:
     for name in names:  # every server, also those already off: the override is what we can prove
         if not _BARE_KEY.match(name):
             raise ProviderError(
-                f"cannot turn off the Codex MCP server {name!r} for Freefall; rename or disable "
-                "it in ~/.codex/config.toml"
+                f"无法为 Freefall 关闭 Codex MCP 服务器 {name!r}；请在 ~/.codex/config.toml 中"
+                "重命名或禁用它"
             )
         argv += ["-c", f"mcp_servers.{name}.enabled=false"]
     return argv
@@ -388,22 +388,22 @@ async def verify_no_mcp(client: "CodexClient", disabled: set[str]) -> None:
             page = await client.request("mcpServerStatus/list", params, timeout=30)
         except ProviderError as exc:
             raise ProviderError(
-                f"could not confirm that Codex MCP servers are off ({exc}), so Freefall will not use this Codex"
+                f"无法确认 Codex MCP 服务器已关闭（{exc}），Freefall 不会使用此 Codex"
             ) from exc
         data = page.get("data") if isinstance(page, dict) else None
         if not isinstance(data, list):
-            raise ProviderError("could not confirm that Codex MCP servers are off (unexpected answer)")
+            raise ProviderError("无法确认 Codex MCP 服务器已关闭（响应不符合预期）")
         for server in data:
             name = server.get("name") if isinstance(server, dict) else None
             if name not in disabled or server.get("tools"):
                 raise ProviderError(
-                    f"the Codex MCP server {name!r} is still on, so Freefall will not use this Codex. "
-                    "Disable it in ~/.codex/config.toml"
+                    f"Codex MCP 服务器 {name!r} 仍开启，Freefall 不会使用此 Codex。"
+                    "请在 ~/.codex/config.toml 中禁用它"
                 )
         cursor = page.get("nextCursor")
         if not cursor:
             return
-    raise ProviderError("could not confirm that Codex MCP servers are off (too many pages)")
+    raise ProviderError("无法确认 Codex MCP 服务器已关闭（页数过多）")
 
 
 # ---------------------------------------------------------------------- transport
@@ -458,7 +458,7 @@ class ProcessTransport(Transport):
                 limit=32 * 1024 * 1024,
             )
         except OSError as exc:
-            raise ProviderError(f"could not start the Codex CLI ({exc.strerror or exc})") from exc
+            raise ProviderError(f"无法启动 Codex CLI（{exc.strerror or exc}）") from exc
         _LIVE_PIDS.add(self.proc.pid)
         self._err_task = asyncio.create_task(self._drain_stderr())
 
@@ -472,12 +472,12 @@ class ProcessTransport(Transport):
 
     async def send(self, msg: dict) -> None:
         if not self.proc or not self.proc.stdin or self.proc.stdin.is_closing():
-            raise ProviderError("the Codex CLI is not running")
+            raise ProviderError("Codex CLI 未运行")
         self.proc.stdin.write((json.dumps(msg, separators=(",", ":")) + "\n").encode())
         try:
             await self.proc.stdin.drain()
         except (BrokenPipeError, ConnectionResetError) as exc:
-            raise ProviderError("the Codex CLI closed its input") from exc
+            raise ProviderError("Codex CLI 关闭了其输入") from exc
 
     async def recv(self) -> dict | None:
         assert self.proc and self.proc.stdout
@@ -577,7 +577,7 @@ class CodexClient:
 
     async def request(self, method: str, params: dict, timeout: float = 60) -> Any:
         if self.closed:
-            raise ProviderError("the Codex CLI is not running")
+            raise ProviderError("Codex CLI 未运行")
         self._next += 1
         rid = self._next
         fut = asyncio.get_running_loop().create_future()
@@ -587,10 +587,10 @@ class CodexClient:
             msg = await asyncio.wait_for(fut, timeout)
         except asyncio.TimeoutError as exc:
             self._pending.pop(rid, None)
-            raise ProviderError(f"the Codex CLI did not answer {method} in {timeout:.0f} s") from exc
+            raise ProviderError(f"Codex CLI 在 {timeout:.0f} 秒内没有回答 {method}") from exc
         if "error" in msg:
             err = msg["error"] if isinstance(msg["error"], dict) else {}
-            raise ProviderError(f"Codex {method} failed: {str(err.get('message') or 'error')[:200]}")
+            raise ProviderError(f"Codex {method} 失败：{str(err.get('message') or 'error')[:200]}")
         return msg.get("result")
 
     async def reply(self, request: dict, result: Any = None, error: dict | None = None) -> None:
@@ -734,7 +734,7 @@ class ChatGPTProvider:
             Path(self.workdir).mkdir(mode=0o700, parents=True, exist_ok=True)
         client = await shared_client(argv, self.workdir, self._factory)
         if not client.account:
-            raise ProviderError(f"the Codex CLI is not signed in. {SIGN_IN_HINT}")
+            raise ProviderError(f"Codex CLI 未登录。{SIGN_IN_HINT}")
         return client
 
     def _thread_params(self, instructions: str) -> dict:
@@ -767,7 +767,7 @@ class ChatGPTProvider:
         started = await client.request("thread/start", self._thread_params(instructions))
         thread_id = str(((started or {}).get("thread") or {}).get("id") or "")
         if not thread_id:
-            raise ProviderError("Codex thread/start returned no thread id")
+            raise ProviderError("Codex thread/start 没有返回 thread id")
         queue = client.subscribe(thread_id)
         turn_id = ""
         finished = False
@@ -790,7 +790,7 @@ class ChatGPTProvider:
                 msg = await asyncio.wait_for(queue.get(), left)
                 if msg is None:
                     raise ProviderError(
-                        "the Codex CLI stopped mid-turn"
+                        "Codex CLI 在本轮中途停止"
                         + (f": {client.t.stderr_tail()}" if client.t.stderr_tail() else "")
                     )
                 method = msg.get("method")
@@ -818,14 +818,14 @@ class ChatGPTProvider:
                         continue
                     await self._deny(client, msg)
                     raise ProviderError(
-                        f"Codex asked for {method or 'a tool'}, which Freefall does not allow; the step was stopped"
+                        f"Codex 请求了 {method or '某个工具'}，Freefall 不允许；该步已停止"
                     )
                 if method == "item/started":
                     kind = (params.get("item") or {}).get("type")
                     tool = (params.get("item") or {}).get("tool")
                     if kind not in ALLOWED_ITEMS or (kind == "dynamicToolCall" and tool != TOOL_NAME):
                         raise ProviderError(
-                            f"Codex started a {kind} step, which Freefall does not allow; the step was stopped"
+                            f"Codex 开始了 {kind} 步骤，Freefall 不允许；该步已停止"
                         )
                 elif method == "item/agentMessage/delta":
                     text.append(str(params.get("delta") or ""))
@@ -835,13 +835,13 @@ class ChatGPTProvider:
                     self.timing.output_tokens = last.get("outputTokens", self.timing.output_tokens)
                 elif method == "error" and not params.get("willRetry"):
                     err = params.get("error") or {}
-                    raise ProviderError(f"Codex error: {str(err.get('message') or 'unknown')[:200]}")
+                    raise ProviderError(f"Codex 错误：{str(err.get('message') or 'unknown')[:200]}")
                 elif method == "turn/completed":
                     finished = True
                     t = params.get("turn") or {}
                     if t.get("status") == "failed":
                         err = t.get("error") or {}
-                        raise ProviderError(f"Codex turn failed: {str(err.get('message') or 'unknown')[:200]}")
+                        raise ProviderError(f"Codex 本轮失败：{str(err.get('message') or 'unknown')[:200]}")
                     break
             if not sent_lines and "".join(text).strip():
                 # The model wrote its lines as chat text: the parser and the
@@ -849,7 +849,7 @@ class ChatGPTProvider:
                 self.timing.mark_token()
                 yield "".join(text).strip() + "\n"
         except TimeoutError as exc:
-            raise ProviderError(f"the Codex turn took longer than {self.turn_timeout_s:.0f} s") from exc
+            raise ProviderError(f"Codex 本轮耗时超过 {self.turn_timeout_s:.0f} 秒") from exc
         finally:
             client.unsubscribe(thread_id)
             if turn_id and not finished and not client.closed:

@@ -49,7 +49,7 @@ class OpenAIResponses:
             body["tools"] = [{"type": "function", **asdict(t)} for t in tools]
         key = self.api_key or os.environ.get("OPENAI_API_KEY")
         if not key:
-            raise ProviderError("no OpenAI API key (set OPENAI_API_KEY)")
+            raise ProviderError("没有 OpenAI API 密钥（请设置 OPENAI_API_KEY）")
         async with httpx.AsyncClient(timeout=60) as client:
             async with client.stream(
                 "POST",
@@ -85,7 +85,7 @@ class OpenAIResponses:
                         "response.refusal.done",
                     ):
                         raise ProviderError(f"OpenAI Responses: {kind}")
-                raise ProviderError("Responses stream ended prematurely")
+                raise ProviderError("Responses 流提前结束")
 
 
 def create(model, config):

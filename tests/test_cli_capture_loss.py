@@ -70,10 +70,10 @@ def test_capture_loss(monkeypatch, tmp_path, capsys, when):
     output = capsys.readouterr().out
     assert turns == [1]
     if when == "startup":
-        assert rc == 0 and "result: done" in output
+        assert rc == 0 and "结果：done" in output
         assert any(e.kind == "mouse_down" for e in recorder.posted)
     else:
-        assert rc == 1 and "screen capture failed" in output
+        assert rc == 1 and "屏幕捕获失败" in output
         assert failures == 1
         assert [(e.kind, e.key) for e in recorder.posted] == [("key_down", "shift"), ("key_up", "shift")]
         log = read_run(next(tmp_path.glob("*.jsonl")))

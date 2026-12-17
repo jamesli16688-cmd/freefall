@@ -41,7 +41,7 @@ public enum BrainLaunch {
 
     public static let providers: [Provider] = [
         Provider(name: "OpenRouter", vendor: "openrouter", keyAccount: "OPENROUTER_API_KEY",
-                 defaultModel: "google/gemini-3.1-flash-lite", keyHint: "One key for many models: openrouter.ai/keys"),
+                 defaultModel: "google/gemini-3.1-flash-lite", keyHint: "一个密钥可用于多个模型：openrouter.ai/keys"),
         Provider(name: "OpenAI", vendor: "openai", keyAccount: "OPENAI_API_KEY",
                  defaultModel: "gpt-6-luna", keyHint: "platform.openai.com/api-keys"),
         Provider(name: "Anthropic", vendor: "anthropic", keyAccount: "ANTHROPIC_API_KEY",
@@ -51,11 +51,11 @@ public enum BrainLaunch {
         Provider(name: "DeepSeek", vendor: "deepseek", keyAccount: "DEEPSEEK_API_KEY",
                  defaultModel: "deepseek-flash", keyHint: "platform.deepseek.com/api_keys"),
         Provider(name: "Local", vendor: "ollama", keyAccount: nil,
-                 defaultModel: "qwen2.5vl:7b", keyHint: "Runs on this Mac with Ollama, no key needed"),
+                 defaultModel: "qwen2.5vl:7b", keyHint: "通过 Ollama 在这台 Mac 上运行，无需密钥"),
         Provider(name: ChatGPTPlan.providerName, vendor: "chatgpt", keyAccount: nil,
-                 defaultModel: "default", keyHint: "Uses your own Codex CLI (codex login), no API key"),
+                 defaultModel: "default", keyHint: "使用你自己的 Codex CLI（codex login），无需 API 密钥"),
         Provider(name: "Demo", vendor: "fake", keyAccount: nil,
-                 defaultModel: "demo", keyHint: "A scripted model for a first look: no key, no network"),
+                 defaultModel: "demo", keyHint: "用于初步体验的脚本模型：无需密钥、无需联网"),
     ]
 
     /// Every Keychain account the app can store (Settings > Models > API keys).
@@ -109,9 +109,9 @@ public enum BrainLaunch {
     /// in the app are not pushed to it.
     public static func externalBrainNote(brainURL: String, provider name: String, keySaved: Bool) -> String {
         let p = provider(named: name)
-        var note = "Using the brain already running at \(brainURL)."
+        var note = "正在使用已在 \(brainURL) 运行的核心服务。"
         if let account = p.keyAccount, keySaved {
-            note += " Your \(p.name) key is saved in Freefall, but this brain was started outside the app and uses its own environment (\(account))."
+            note += " 你的 \(p.name) 密钥保存在 Freefall 中，但这个核心服务是在应用外启动的，使用的是它自己的环境（\(account)）。"
         }
         return note
     }
@@ -119,11 +119,11 @@ public enum BrainLaunch {
     /// Scrub key values and common token shapes from text shown in the UI.
     public static func redact(_ text: String, secrets: [String]) -> String {
         var t = text
-        for s in secrets where s.count >= 8 { t = t.replacingOccurrences(of: s, with: "[redacted]") }
-        let patterns = [(#"\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=\-]{6,}"#, "$1 [redacted]"),
-                        (#"\bsk-[A-Za-z0-9_\-]{8,}"#, "[redacted]"),
-                        (#"\bAIza[0-9A-Za-z_\-]{30,}"#, "[redacted]"),
-                        (#"([?&](?:key|api[_-]?key|access[_-]?token|token)=)[^&\s"']+"#, "$1[redacted]")]
+        for s in secrets where s.count >= 8 { t = t.replacingOccurrences(of: s, with: "[已脱敏]") }
+        let patterns = [(#"\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=\-]{6,}"#, "$1 [已脱敏]"),
+                        (#"\bsk-[A-Za-z0-9_\-]{8,}"#, "[已脱敏]"),
+                        (#"\bAIza[0-9A-Za-z_\-]{30,}"#, "[已脱敏]"),
+                        (#"([?&](?:key|api[_-]?key|access[_-]?token|token)=)[^&\s"']+"#, "$1[已脱敏]")]
         for (p, r) in patterns {
             t = t.replacingOccurrences(of: p, with: r, options: [.regularExpression, .caseInsensitive])
         }
@@ -221,9 +221,9 @@ public enum BrainLaunch {
 
         /// Shown in Settings > Voice; English names, codes as Whisper takes them.
         public static let languages: [(code: String, name: String)] = [
-            ("", "Detect automatically"), ("en", "English"), ("es", "Spanish"), ("fr", "French"),
-            ("de", "German"), ("pt", "Portuguese (Brazil)"), ("ar", "Arabic"), ("hi", "Hindi"),
-            ("zh", "Chinese"), ("ja", "Japanese"), ("ko", "Korean"), ("ru", "Russian"),
+            ("", "自动检测"), ("en", "英语"), ("es", "西班牙语"), ("fr", "法语"),
+            ("de", "德语"), ("pt", "葡萄牙语（巴西）"), ("ar", "阿拉伯语"), ("hi", "印地语"),
+            ("zh", "中文"), ("ja", "日语"), ("ko", "韩语"), ("ru", "俄语"),
         ]
 
         /// Extra `serve` arguments. Only known codes pass, so a stored value
@@ -292,7 +292,7 @@ public enum BrainLaunch {
     }
 
     public static let notInstalledMessage =
-        "Freefall could not find its brain. In the Freefall folder, run: make app"
+        "Freefall 找不到它的核心服务。请在 Freefall 文件夹中运行：make app"
 
     /// Turn the tail of the brain's log into one plain sentence. `bundled`:
     /// the brain shipped inside the app, so the fix is a fresh download, not
@@ -301,24 +301,24 @@ public enum BrainLaunch {
         let t = logTail
         if bundled && (t.contains("No module named") || t.contains("ModuleNotFoundError")
             || t.contains("Library not loaded") || t.contains("code signature")) {
-            return "Freefall's built-in brain is damaged. Download Freefall again and replace the app."
+            return "Freefall 内置的核心服务已损坏。请重新下载 Freefall 并替换该应用。"
         }
         if t.contains("No module named") || t.contains("ModuleNotFoundError") {
-            return "The brain's Python setup is incomplete. In the Freefall folder, run: make app"
+            return "核心服务的 Python 环境不完整。请在 Freefall 文件夹中运行：make app"
         }
-        if t.contains("already in use") || t.contains("Address already in use") || t.contains("Errno 48") {
-            return "Port \(port) is taken by another program. Quit it, or change the brain URL in Settings."
+        if t.contains("already in use") || t.contains("Address already in use") || t.contains("Errno 48") || t.contains("已被占用") {
+            return "端口 \(port) 已被其他程序占用。请退出该程序，或在设置中更改核心服务地址。"
         }
-        if t.contains("must be private") {
-            return "The folder ~/.freefall is shared with other users. Run: chmod 700 ~/.freefall"
+        if t.contains("must be private") || t.contains("必须是私有的") {
+            return "文件夹 ~/.freefall 正与其他用户共享。请运行：chmod 700 ~/.freefall"
         }
         if t.contains("requires a different Python") || t.contains("SyntaxError") {
-            return "The brain needs Python 3.11 or newer. Run: make app"
+            return "核心服务需要 Python 3.11 或更新版本。请运行：make app"
         }
         let last = t.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.last { !$0.isEmpty }
         if let last, !last.isEmpty {
-            return "The brain stopped: \(last.prefix(160))"
+            return "核心服务已停止：\(last.prefix(160))"
         }
-        return "The brain did not start. See ~/Library/Logs/Freefall/brain.log"
+        return "核心服务未能启动。请查看 ~/Library/Logs/Freefall/brain.log"
     }
 }

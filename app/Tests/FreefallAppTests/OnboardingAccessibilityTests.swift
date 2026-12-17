@@ -71,18 +71,18 @@ func spoken(_ step: OnboardingStep, _ state: AppState) async -> [OBAccessibility
 
 /// What each screen must give VoiceOver, controls and text.
 let expectedLabels: [OnboardingStep: [String]] = [
-    .welcome: ["Freefall", "Get started"],
-    .model: ["Step 1 of 6: Model", "Pick your model", "ChatGPT plan", "OpenAI key", "Other providers", "Fully local",
-             "OpenAI API key", "Save key", "Model name", "Just looking? Use the Demo model", "Back", "Skip", "Continue"],
-    .share: ["Step 2 of 6: What is sent", "What is sent, and to whom", "Freefall sends your screen",
-             "Share: Whole screen", "Share: Private mode: one app", "Back", "I understand"],
-    .permissions: ["Let Freefall see, hear and act", "Accessibility: ", "Screen Recording: ", "Microphone: ", "Back", "Continue"],
-    .voice: ["Talk to it", "to talk, in any app", "Speech to text: On this Mac", "Speech to text: Cloud",
-             "Also speak replies", "Reply voice: On this Mac", "Reply voice: OpenAI", "Play a test reply", "Skip", "Continue"],
-    .modes: ["How it works with you", "Background", "Guide", "Private mode", "Press Escape twice to stop everything",
-             "asks first", "Skip", "Continue"],
-    .firstTry: ["Try it safely", "Show me", "Practice: ", "on your screen", "to open Freefall from any app", "Open Freefall at login",
-                "Remember my recent tasks", "Back", "Done"],
+    .welcome: ["Freefall", "开始使用"],
+    .model: ["第 1 步，共 6 步：模型", "选择你的模型", "ChatGPT 套餐", "OpenAI 密钥", "其他供应商", "完全本地",
+             "OpenAI API 密钥", "保存密钥", "模型名称", "只是看看？使用 Demo 模型", "返回", "跳过", "继续"],
+    .share: ["第 2 步，共 6 步：发送内容", "发送什么、发给谁", "Freefall 运行时会把你的屏幕",
+             "共享：整个屏幕", "共享：私密模式：一个应用", "返回", "我知道了"],
+    .permissions: ["让 Freefall 查看、聆听和操作", "辅助功能：", "屏幕录制：", "麦克风：", "返回", "继续"],
+    .voice: ["和它说话", "在任何应用中按住", "语音转文字：在这台 Mac 上", "语音转文字：云端",
+             "同时朗读回复", "回复声音：在这台 Mac 上", "回复声音：OpenAI", "播放测试回复", "跳过", "继续"],
+    .modes: ["它如何与你配合", "后台", "引导", "私密模式", "连按两次 Escape",
+             "先询问", "跳过", "继续"],
+    .firstTry: ["安全地试一试", "演示给我看", "练习：", "在你的屏幕上试试", "可在任何应用中打开 Freefall", "登录时打开 Freefall",
+                "记住我最近的任务", "返回", "完成"],
 ]
 
 @MainActor
@@ -106,7 +106,7 @@ let expectedLabels: [OnboardingStep: [String]] = [
 @Test func skipIsNeverOfferedOnTheDisclosureOrPermissions() async {
     let state = onboardingState()
     for step in OnboardingStep.allCases {
-        let offersSkip = await spoken(step, state).contains { $0.control && $0.label == "Skip" }
+        let offersSkip = await spoken(step, state).contains { $0.control && $0.label == "跳过" }
         #expect(offersSkip == OnboardingFlow.walked(to: step).canSkip, "\(step.name)")
         if step == .share || step == .permissions { #expect(!offersSkip, "\(step.name) offers Skip") }
     }

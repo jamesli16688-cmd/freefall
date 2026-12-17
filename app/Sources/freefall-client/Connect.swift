@@ -14,17 +14,17 @@ enum Connect {
         var cfg = SessionConfig()
         if let b = args.options["brain"] {
             let s = b.contains("/v1/") ? b : b.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/v1/session"
-            guard let u = URL(string: s) else { fail("bad --brain URL") }
+            guard let u = URL(string: s) else { fail("--brain URL 无效") }
             cfg.brainURL = u
         }
         cfg.mode = args.mode(default: .background)
         cfg.driveConsent = args.flags.contains("drive-consent")
-        if cfg.mode == .drive && !cfg.driveConsent { fail("drive mode needs --drive-consent (it moves your real pointer)") }
+        if cfg.mode == .drive && !cfg.driveConsent { fail("操控模式需要 --drive-consent（它会移动你的真实指针）") }
         cfg.targetApp = args.app
         guard let capture = CaptureMode.resolve(args.options["capture"], targetApp: args.app) else {
-            fail("unknown capture '\(args.options["capture"] ?? "")' (screen|app)")
+            fail("未知 capture '\(args.options["capture"] ?? "")'（screen|app）")
         }
-        if capture == .app && args.app == nil { fail("--capture app needs --target-app NAME") }
+        if capture == .app && args.app == nil { fail("--capture app 需要 --target-app NAME") }
         cfg.captureMode = capture
         if let c = args.options["confirmations"] { cfg.confirmations = (c != "off") }
         cfg.capture.maxFPS = Double(args.options["fps"] ?? "4") ?? 4
@@ -34,7 +34,7 @@ enum Connect {
         cfg.flyToTargets = args.flags.contains("overlay")
         if let i = args.options["interrupt-on-input"] { cfg.interruptOnUserInput = (i == "yes") }
         if let t = args.options["pointer-tolerance"] {
-            guard let tol = PointerTolerance(rawValue: t) else { fail("--pointer-tolerance takes sensitive, standard or assistive") }
+            guard let tol = PointerTolerance(rawValue: t) else { fail("--pointer-tolerance 只能是 sensitive、standard 或 assistive") }
             cfg.pointerTolerance = tol
         }
         cfg.speakLive = args.flags.contains("speak")
@@ -45,7 +45,7 @@ enum Connect {
         case "openai":
             cfg.speech = SpeechSettings(enabled: true, engine: .openai)
             cfg.speechKey = { ProcessInfo.processInfo.environment["OPENAI_API_KEY"] }
-        case let t?: fail("unknown --tts '\(t)' (system|openai|off)")
+        case let t?: fail("未知 --tts '\(t)'（system|openai|off）")
         }
         if args.flags.contains("overlay") {
             let o = OverlayController()
@@ -59,8 +59,8 @@ enum Connect {
         s.events.log = log
         if cfg.captureEnabled {
             log(capture == .screen
-                ? "capture: the whole screen (every window) goes to the brain and its models; --capture app --target-app NAME sends one app only"
-                : "capture: Private mode, only \(args.app ?? "?")'s windows")
+                ? "捕获：整个屏幕（每个窗口）都会发送给核心服务及其模型；--capture app --target-app NAME 只发送一个应用"
+                : "捕获：私密模式，仅 \(args.app ?? "?") 的窗口")
         }
         s.events.connected = { c in
             log("session.created \(c.session) brain=\(c.brain ?? "?") provider=\(c.provider ?? "?") decider=\(c.decider ?? "?")")
@@ -76,7 +76,7 @@ enum Connect {
         s.events.liveState = { l in log("live \(l.on ? "on" : "off") \(l.provider ?? "")\(l.fps.map { " fps=\($0)" } ?? "")\(l.error.map { " error=\($0)" } ?? "")") }
         s.events.liveTranscript = { t in if t.final == true { log("\(t.role): \"\(t.text)\"") } }
         s.events.axQuery = { _, n, ms in log(String(format: "ax.query -> %d elements in %.0f ms", n, ms)) }
-        s.events.disconnected = { why in log("disconnected: \(why)"); exit(why.contains("1000") ? 0 : 3) }
+        s.events.disconnected = { why in log("已断开连接：\(why)"); exit(why.contains("1000") ? 0 : 3) }
         s.events.label = { l in log("label \(l.label)\(l.detail.map { " (\($0))" } ?? "")") }
         s.events.say = { log("say \"\($0)\"") }
         s.events.guide = { m in
@@ -113,7 +113,7 @@ enum Connect {
         s.start()
         if let once = args.options["once"].flatMap(Double.init) {
             DispatchQueue.main.asyncAfter(deadline: .now() + once) {
-                log("done after \(once) s; frames sent \(s.connection.sentFrames), events sent \(s.connection.sentEvents)")
+                log("\(once) 秒后完成；已发送帧 \(s.connection.sentFrames)，已发送事件 \(s.connection.sentEvents)")
                 s.close()
                 exit(0)
             }
@@ -128,16 +128,16 @@ enum Connect {
 enum Doctor {
     static func run() {
         func line(_ k: String, _ ok: Bool, _ note: String = "") { print("\(ok ? "ok  " : "MISS") \(k)\(note.isEmpty ? "" : "  (\(note))")") }
-        line("Screen Recording", CGPreflightScreenCaptureAccess())
-        line("Accessibility", AXPermission.trusted)
-        line("Post events", CGPreflightPostEventAccess())
-        line("Listen to input", CGPreflightListenEventAccess(), "needed to stop when you touch the mouse or keyboard")
+        line("屏幕录制", CGPreflightScreenCaptureAccess())
+        line("辅助功能", AXPermission.trusted)
+        line("发送事件", CGPreflightPostEventAccess())
+        line("监听输入", CGPreflightListenEventAccess(), "在你触碰鼠标或键盘时停止所需")
         let mic = AVCaptureDevice.authorizationStatus(for: .audio)
-        line("Microphone", mic == .authorized, mic == .notDetermined ? "not asked yet" : "")
+        line("麦克风", mic == .authorized, mic == .notDetermined ? "尚未请求" : "")
         for d in Displays.all() {
             let m = Displays.mapping(for: d)
-            print("     display \(d.id): \(Int(d.widthPt))x\(Int(d.heightPt)) pt @\(d.scale)x origin \(Int(d.x)),\(Int(d.y)) -> frames \(m.shotW)x\(m.shotH)")
+            print("     显示器 \(d.id)：\(Int(d.widthPt))x\(Int(d.heightPt)) pt @\(d.scale)x 原点 \(Int(d.x)),\(Int(d.y)) -> 帧 \(m.shotW)x\(m.shotH)")
         }
-        print("     keyboard layout: \(KeyboardLayout.shared.currentLayoutID)  'a' -> key \(KeyboardLayout.shared.keyCode(for: "a").map(String.init) ?? "?")")
+        print("     键盘布局：\(KeyboardLayout.shared.currentLayoutID)  'a' -> 键 \(KeyboardLayout.shared.keyCode(for: "a").map(String.init) ?? "?")")
     }
 }

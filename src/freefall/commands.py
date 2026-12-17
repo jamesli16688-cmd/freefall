@@ -634,7 +634,7 @@ class LineParser:
 
     def __post_init__(self) -> None:
         if self.space not in COORDINATE_SPACES:
-            raise ValueError(f"unknown coordinate space {self.space!r}; use one of {COORDINATE_SPACES}")
+            raise ValueError(f"未知坐标空间 {self.space!r}；请用其一：{COORDINATE_SPACES}")
         if self.space == NORM1000 and not (self.width and self.height and self.width > 0 and self.height > 0):
             # Without the frame size, grid points cannot be converted and
             # would reach the client as if they were pixels.
@@ -688,7 +688,7 @@ def coordinate_space(provider, override: str | None = None) -> str:
     names a space, else the provider's own `coordinate_space`, else pixels."""
     if override and override != "auto":
         if override not in COORDINATE_SPACES:
-            raise ValueError(f"unknown coordinate space {override!r}; use auto or one of {COORDINATE_SPACES}")
+            raise ValueError(f"未知坐标空间 {override!r}；请用 auto 或其一：{COORDINATE_SPACES}")
         return override
     space = getattr(provider, "coordinate_space", PIXELS)
     return space if space in COORDINATE_SPACES else PIXELS

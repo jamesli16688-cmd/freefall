@@ -64,7 +64,7 @@ class VercelProvider(OpenAICompatibleProvider):
 
     def headers(self) -> dict[str, str]:
         if not self._key:
-            raise ProviderError(f"no Vercel AI Gateway key (set {KEY_ENV})")
+            raise ProviderError(f"没有 Vercel AI Gateway 密钥（请设置 {KEY_ENV}）")
         return super().headers()
 
     def request(
@@ -95,7 +95,7 @@ class VercelProvider(OpenAICompatibleProvider):
         max_tokens: int = 800,
     ) -> AsyncIterator[str]:
         if not self.base_url:
-            raise ProviderError("no base URL for vercel")
+            raise ProviderError("vercel 没有 base URL")
         self.timing = StreamTiming()
         calls: dict[int, dict[str, str]] = {}  # index -> {"name", "arguments"}
         async for ev in sse_json(
@@ -108,7 +108,7 @@ class VercelProvider(OpenAICompatibleProvider):
             if "error" in ev:
                 err = ev["error"]
                 msg = err.get("message", "") if isinstance(err, dict) else str(err)
-                raise ProviderError(f"vercel error: {redact(msg)[:200]}")
+                raise ProviderError(f"vercel 错误：{redact(msg)[:200]}")
             for choice in ev.get("choices") or []:
                 delta = choice.get("delta") or {}
                 text = delta.get("content")

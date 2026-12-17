@@ -44,7 +44,7 @@ def _wait(fn, timeout: float = 5.0):
 
     fn(handler)
     if not done.wait(timeout):
-        raise CaptureError("ScreenCaptureKit timed out")
+        raise CaptureError("ScreenCaptureKit 超时")
     return box["args"]
 
 
@@ -71,7 +71,7 @@ class SCKBackend:
             )
         )
         if content is None:
-            raise CaptureError(f"no shareable content (Screen Recording permission?): {error}")
+            raise CaptureError(f"没有可共享的内容（屏幕录制权限？）：{error}")
         return content
 
     def _get_filter(self, display: DisplayGeometry):
@@ -83,7 +83,7 @@ class SCKBackend:
         content = self._content()
         sc_display = next((d for d in content.displays() if int(d.displayID()) == display.display_id), None)
         if sc_display is None:
-            raise CaptureError(f"display {display.display_id} not shareable")
+            raise CaptureError(f"显示器 {display.display_id} 不可共享")
         apps = [a for a in content.applications() if a.bundleIdentifier() in self.exclude]
         self._filter = SCK.SCContentFilter.alloc().initWithDisplay_excludingApplications_exceptingWindows_(
             sc_display, apps, []
@@ -106,7 +106,7 @@ class SCKBackend:
             lambda hnd: SCK.SCScreenshotManager.captureImageWithFilter_configuration_completionHandler_(filt, cfg, hnd)
         )
         if image is None:
-            raise CaptureError(f"capture failed: {error}")
+            raise CaptureError(f"捕获失败：{error}")
         return _cgimage_to_pil(image)
 
 
@@ -137,9 +137,9 @@ def make_backend(prefer: str = "auto", exclude_bundle_ids: list[str] | None = No
     errors = []
     if sys.platform == "win32":
         if exclude_bundle_ids:
-            raise CaptureError("--exclude-app requires macOS. Windows captures the entire selected display.")
+            raise CaptureError("--exclude-app 需要 macOS。Windows 捕获所选显示器的全部内容。")
         if prefer in ("sck", "screencapturekit"):
-            raise CaptureError("sck is macOS-only; use --capture-backend mss on Windows")
+            raise CaptureError("sck 仅限 macOS；Windows 上请用 --capture-backend mss")
         if prefer == "auto":
             prefer = "mss"
     if prefer in ("auto", "sck", "screencapturekit"):
@@ -152,4 +152,4 @@ def make_backend(prefer: str = "auto", exclude_bundle_ids: list[str] | None = No
             return MSSBackend()
         except Exception as exc:
             errors.append(f"mss: {exc}")
-    raise CaptureError("; ".join(errors) or f"unknown capture backend {prefer}")
+    raise CaptureError("; ".join(errors) or f"未知捕获后端 {prefer}")

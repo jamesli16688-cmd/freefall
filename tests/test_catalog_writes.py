@@ -75,12 +75,12 @@ def test_blocked_replace_preserves_the_last_copy_and_cleans_up(tmp_path, monkeyp
     monkeypatch.setattr(catalog.os, "replace", locked)
     fresh = refresh(cfg, "new")
     assert fresh.models[0].id == "new"
-    assert fresh.source == "network (cache write failed)"
+    assert fresh.source == "网络（缓存写入失败）"
     assert target.read_bytes() == original
     assert list(target.parent.iterdir()) == [target]
     offline = httpx.MockTransport(lambda _: httpx.Response(503))
     fallback = catalog.load("openrouter", cfg, transport=offline, refresh=True)
-    assert fallback.models[0].id == "saved" and fallback.source.startswith("stale cache")
+    assert fallback.models[0].id == "saved" and fallback.source.startswith("旧缓存")
 
 
 @pytest.mark.parametrize("vendor", ["openrouter", "vercel"])
@@ -93,5 +93,5 @@ def test_models_cli_can_list_models_without_a_writable_cache(tmp_path, monkeypat
     assert main(["models", "--config", str(config), "--provider", vendor, "--json"]) == 0
     result = json.loads(capsys.readouterr().out)
     assert result["models"][0]["id"] == "available"
-    assert result["source"] == "network (cache write failed)"
+    assert result["source"] == "网络（缓存写入失败）"
     assert (tmp_path / "catalog").read_text() == "occupied"

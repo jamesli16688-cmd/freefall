@@ -80,7 +80,7 @@ class GeminiProvider:
         max_tokens: int = 800,
     ) -> AsyncIterator[str]:
         if not self._key:
-            raise ProviderError("no Gemini API key (set GEMINI_API_KEY)")
+            raise ProviderError("没有 Gemini API 密钥（请设置 GEMINI_API_KEY）")
         url = f"{self.base_url}/models/{self.model}:streamGenerateContent?alt=sse"
         headers = {"x-goog-api-key": self._key, "content-type": "application/json"}
         while True:
@@ -92,7 +92,7 @@ class GeminiProvider:
                     url, headers=headers, payload=payload, timing=self.timing, base_url=self.base_url
                 ):
                     if "error" in ev:
-                        raise ProviderError(f"Gemini error: {ev['error'].get('status', 'unknown')}")
+                        raise ProviderError(f"Gemini 错误：{ev['error'].get('status', 'unknown')}")
                     for cand in ev.get("candidates", []):
                         for part in cand.get("content", {}).get("parts", []):
                             text = part.get("text")

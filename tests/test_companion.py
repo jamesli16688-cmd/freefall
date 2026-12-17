@@ -104,7 +104,7 @@ def test_insert_dangerous_text_is_blocked_by_the_gate():
             data = await until(ws, "computer.safety.finished")
             assert data["outcome"] == "block"
             # The app leaves "Inserting" on this error.
-            assert (await until(ws, "error", code="insert"))["message"] == "Insert did not run"
+            assert (await until(ws, "error", code="insert"))["message"] == "插入未能运行"
             await asyncio.wait_for(s.job, 3)
             assert not s.acted
 
@@ -234,7 +234,7 @@ def test_private_mode_insert_types_only_into_the_shared_app():
             await send(ws, "client.state", held=[], frontmost_app=None)
             await send(ws, "answer.insert", text="Meet at 3 pm.")
             err = await until(ws, "error", code="insert")
-            assert "only into the shared app" in err["message"]
+            assert "只能插入到共享的 App" in err["message"]
             assert s.job is None or s.job.done()
             # The shared app is frontmost: it goes through the gate and down as usual.
             # A text field has focus (the spaces in the answer press nothing).

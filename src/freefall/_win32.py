@@ -40,5 +40,5 @@ def ensure_dpi_aware() -> None:
     if shcore.SetProcessDpiAwareness(per_monitor) != 0:
         current = ctypes.c_int()
         if shcore.GetProcessDpiAwareness(None, ctypes.byref(current)) != 0 or current.value != per_monitor:
-            raise RuntimeError("Per-monitor DPI awareness unavailable. Run Freefall in a fresh Python process.")
+            raise RuntimeError("逐显示器 DPI 感知不可用。请在新的 Python 进程中运行 Freefall。")
     _DPI_AWARE = True

@@ -44,6 +44,6 @@ def make_backend(spec: str | None, config, **kw) -> LiveBackend:
     vendor, model = split_spec(spec or DEFAULT_LIVE)
     mod = LIVE_VENDORS.get(vendor)
     if mod is None:
-        raise ValueError(f"unknown live provider {vendor!r}; known: {', '.join(sorted(LIVE_VENDORS))}")
+        raise ValueError(f"未知 Live 供应商 {vendor!r}；已知：{', '.join(sorted(LIVE_VENDORS))}")
     module = importlib.import_module(f"{__name__}.{mod}")
     return module.create(model, config, **kw)

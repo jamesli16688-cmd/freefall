@@ -23,5 +23,5 @@ def resolve_platform(platform: str | None) -> str:
     if platform is None:
         return local_platform()
     if platform not in PLATFORMS:
-        raise ValueError(f"unknown platform {platform!r}")
+        raise ValueError(f"未知平台 {platform!r}")
     return platform

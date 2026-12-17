@@ -8,11 +8,11 @@ from freefall.cli import doctor_fixes, main
 from freefall.config import Config
 
 ALL_OK = [
-    ("Screen Recording", "ok", ""),
-    ("Input Monitoring", "ok", ""),
-    ("Post events", "ok", ""),
-    ("Accessibility", "ok", ""),
-    ("Microphone", "ok", ""),
+    ("屏幕录制", "ok", ""),
+    ("输入监控", "ok", ""),
+    ("发送事件", "ok", ""),
+    ("辅助功能", "ok", ""),
+    ("麦克风", "ok", ""),
 ]
 PORTS = {"ollama": 11434, "lmstudio": 1234, "vllm": 8000}
 MODELS = {"object": "list", "data": [{"id": "m"}]}
@@ -77,14 +77,14 @@ BROKEN = {
 def test_doctor_flags_selected_local_provider_that_cannot_serve(monkeypatch, capsys, tmp_path, vendor, case):
     out = _doctor(monkeypatch, capsys, tmp_path, f"{vendor}:fixture", _only(vendor, BROKEN[case]))
     assert "All good" not in out
-    assert "To fix (1):" in out
-    assert f"The configured model {vendor}:fixture" in out
+    assert "待修复（1）：" in out
+    assert f"已配置的模型 {vendor}:fixture" in out
 
 
 @pytest.mark.parametrize("vendor", sorted(PORTS))
 def test_doctor_all_good_when_selected_local_provider_lists_models(monkeypatch, capsys, tmp_path, vendor):
     out = _doctor(monkeypatch, capsys, tmp_path, f"{vendor}:fixture", lambda request: httpx.Response(200, json=MODELS))
-    assert "All good" in out
+    assert "一切正常" in out
 
 
 def test_doctor_fix_names_the_server_and_another_local_one(monkeypatch):
@@ -111,8 +111,8 @@ def test_doctor_fix_for_unreachable_local_provider_with_a_key_for_another(monkey
 
 def test_local_servers_with_no_models_are_not_up():
     local = [
-        ("ollama", "reachable at http://127.0.0.1:11434/v1 (0 models)"),
-        ("lmstudio", "reachable at http://127.0.0.1:1234/v1 (2 models)"),
-        ("vllm", "not running (http://127.0.0.1:8000/v1)"),
+        ("ollama", "可连接 http://127.0.0.1:11434/v1（0 个模型）"),
+        ("lmstudio", "可连接 http://127.0.0.1:1234/v1（2 个模型）"),
+        ("vllm", "未运行（http://127.0.0.1:8000/v1）"),
     ]
     assert cli._local_up(local) == {"lmstudio"}

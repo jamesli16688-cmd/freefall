@@ -14,7 +14,7 @@ class OpenRouterProvider(OpenAICompatibleProvider):
 
     def headers(self) -> dict[str, str]:
         if not self._key:
-            raise ProviderError("no OpenRouter API key (set OPENROUTER_API_KEY)")
+            raise ProviderError("没有 OpenRouter API 密钥（请设置 OPENROUTER_API_KEY）")
         h = super().headers()
         h["x-title"] = "Freefall"
         return h

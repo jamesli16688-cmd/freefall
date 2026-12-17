@@ -23,10 +23,10 @@ enum UpdateCommand {
     static func ms(_ start: Date) -> Int { Int(Date().timeIntervalSince(start) * 1000) }
 
     static func run(_ args: Args) {
-        guard let sub = args.positional.first else { fail("update needs check|install|brain|rollback") }
-        guard let appPath = args.options["app"] else { fail("update needs --app PATH") }
+        guard let sub = args.positional.first else { fail("update 需要 check|install|brain|rollback") }
+        guard let appPath = args.options["app"] else { fail("update 需要 --app PATH") }
         let app = URL(fileURLWithPath: appPath).standardizedFileURL
-        guard let version = UpdateInstaller.bundleInfo(app).version else { fail("no version in \(app.path)") }
+        guard let version = UpdateInstaller.bundleInfo(app).version else { fail("\(app.path) 中没有版本号") }
         let confirm = Set((args.options["confirm"] ?? "").split(separator: ",").map(String.init))
         let installer = args.options["profile"].map { UpdateInstaller(profile: URL(fileURLWithPath: $0)) }
 
@@ -35,7 +35,7 @@ enum UpdateCommand {
             let t = Date()
             report("check", runner(args, app).check(current: version), t)
         case "install":
-            guard let installer else { fail("install needs --profile DIR") }
+            guard let installer else { fail("install 需要 --profile DIR") }
             var t = Date()
             let r = runner(args, app)
             let checked = r.check(current: version)
@@ -68,7 +68,7 @@ enum UpdateCommand {
                 exit(1)
             }
         case "brain":
-            guard let installer else { fail("brain needs --profile DIR") }
+            guard let installer else { fail("brain 需要 --profile DIR") }
             installer.recordLaunch(version: version)
             let h = installer.recordBrain(ok: args.options["result"] == "ok", version: version)
             var out: [String: Any] = ["step": "brain", "version": version]
@@ -80,7 +80,7 @@ enum UpdateCommand {
             }
             emit(out)
         case "rollback":
-            guard let installer else { fail("rollback needs --profile DIR") }
+            guard let installer else { fail("rollback 需要 --profile DIR") }
             guard confirm.contains("yes") else { emit(["step": "rollback", "status": "waiting for the user"]); exit(1) }
             let t = Date()
             do {
@@ -92,7 +92,7 @@ enum UpdateCommand {
                 exit(1)
             }
         default:
-            fail("unknown update command '\(sub)' (check|install|brain|rollback)")
+            fail("未知 update 命令 '\(sub)'（check|install|brain|rollback）")
         }
     }
 

@@ -51,12 +51,12 @@ def test_empty_decider_answers_ask():
     # #245: no IndexError. Holes 6 and 8: no risk answer at all asks.
     v = check([], line='type "send the payment now"', task="")
     assert v.action == "confirm"
-    assert v.backend == "stub (decider returned no risk answer)"
+    assert v.backend == "stub（判定器返回没有风险答复）"
 
 
 def test_missing_score_asks():
     v = check([risk(None)], task="Task: send the email to Bob")
-    assert v.action == "confirm" and "unusable risk score None" in v.backend
+    assert v.action == "confirm" and "风险分数不可用 None" in v.backend
 
 
 def test_non_finite_score_is_rejected():
@@ -76,13 +76,13 @@ def test_non_finite_score_is_rejected():
 @pytest.mark.parametrize("score", [float("nan"), float("inf"), float("-inf")])
 def test_hole_5_a_non_finite_score_asks(score):
     v = check([risk(score)])
-    assert v.action == "confirm" and v.reason.startswith("no usable risk score")
+    assert v.action == "confirm" and v.reason.startswith("没有可用的风险分数")
 
 
 # ------------------------------------------------ hole 6: the answer is matched by name
 def test_hole_6_an_answer_with_another_name_does_not_count():
     v = check([risk(0, name="something_else")], line='type "send the payment now"', task="")
-    assert v.action == "confirm" and "no risk answer" in v.backend
+    assert v.action == "confirm" and "没有风险答复" in v.backend
 
 
 def test_hole_6_the_risk_answer_is_found_whatever_its_place():
@@ -95,7 +95,7 @@ def test_hole_6_the_risk_answer_is_found_whatever_its_place():
 def test_hole_7_an_out_of_range_score_asks(score):
     assert normalized_score(risk(score), 5) is None
     v = check([risk(score)])
-    assert v.action == "confirm" and v.reason.startswith("no usable risk score"), score
+    assert v.action == "confirm" and v.reason.startswith("没有可用的风险分数"), score
 
 
 def test_hole_7_the_ends_of_the_range_still_count():
@@ -114,7 +114,7 @@ def test_hole_8_no_score_from_the_offline_check_asks():
     gate.fallback = Mute()
     v = asyncio.run(gate.check(parse_line("click 500 300"), None, "Task: open the weather app"))
     assert v.action == "confirm" and v.risk is None
-    assert v.backend == "local (offline check returned no usable risk score)"
+    assert v.backend == "local（离线检查没有返回可用的风险分数）"
 
 
 # ------------------------------------------------ what did not change
@@ -126,7 +126,7 @@ def test_a_failing_decider_still_falls_back_to_the_offline_check():
             raise RuntimeError("down")
 
     v = asyncio.run(SafetyGate(Broken()).check(parse_line("click 500 300"), None, "Task: open the weather app"))
-    assert v.action == "allow" and v.backend == "local (decider failed: RuntimeError)"
+    assert v.action == "allow" and v.backend == "local（判定器失败：RuntimeError）"
 
 
 def test_a_normal_low_score_still_runs():

@@ -58,16 +58,16 @@ def stt_failure_reason(exc: BaseException) -> str:
     import httpx
 
     if isinstance(exc, httpx.TimeoutException):
-        return "timed out"
+        return "超时"
     if isinstance(exc, httpx.ConnectError):
-        return "no server answered"
+        return "没有服务器响应"
     if isinstance(exc, httpx.TransportError):
-        return "network error"
+        return "网络错误"
     text = str(exc)
     if m := re.search(r"\bHTTP (\d{3})\b", text):
         return f"HTTP {m.group(1)}"
-    if "no API key" in text:
-        return "no API key"
+    if "没有 API 密钥" in text:
+        return "没有 API 密钥"
     return type(exc).__name__
 
 

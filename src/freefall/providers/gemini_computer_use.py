@@ -454,7 +454,7 @@ class GeminiComputerUseProvider:
         max_tokens: int = 800,
     ) -> AsyncIterator[str]:
         if not self._key:
-            raise ProviderError("no Gemini API key (set GEMINI_API_KEY)")
+            raise ProviderError("没有 Gemini API 密钥（请设置 GEMINI_API_KEY）")
 
         width = images[-1].width if images else self.default_width
         height = images[-1].height if images else self.default_height
@@ -493,7 +493,7 @@ class GeminiComputerUseProvider:
                 ):
                     if "error" in event:
                         status = event["error"].get("status") or event["error"].get("code") or "unknown"
-                        raise ProviderError(f"Gemini Computer Use error: {status}")
+                        raise ProviderError(f"Gemini Computer Use 错误：{status}")
 
                     usage = event.get("usageMetadata")
                     if isinstance(usage, Mapping):

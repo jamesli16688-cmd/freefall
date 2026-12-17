@@ -316,7 +316,7 @@ def test_noise_starts_nothing_and_the_session_still_answers(name, offline, whisp
         await c.speak(name)
         await c.wait(lambda e: e["type"] == "error")
         await c.settle()
-        assert c.of("error") == [{"code": "audio", "message": "No speech heard"}]
+        assert c.of("error") == [{"code": "audio", "message": "没有听到语音"}]
         assert planner.calls == [] and c.lines == [] and c.of("task.updated") == []
         mark = len(c.events)
         whisper.text = RECORDED["en_open_type"]
@@ -363,7 +363,7 @@ def test_cloud_speech_names_openai_and_sends_the_audio_once(offline, monkeypatch
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-0000000000000000")
     cfg = Config(provider="fake:scripted", decider="local", stt="openai:gpt-4o-mini-transcribe", stt_language="en")
     line, _ = voice_check(cfg)
-    assert "sent to https://api.openai.com/v1" in line and posts == []
+    assert "音频发送到 https://api.openai.com/v1" in line and posts == []
 
     async def body(c, created, planner):
         assert created["voice_local"] is False

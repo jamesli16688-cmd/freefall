@@ -16,16 +16,16 @@ def read_wav(path: str | Path) -> tuple[bytes, int]:
     """Return (mono PCM16LE bytes, sample_rate). Reject incomplete frames before transcription."""
     with wave.open(str(path), "rb") as w:
         if w.getsampwidth() != 2:
-            raise ValueError("only 16-bit PCM WAV is supported")
+            raise ValueError("只支持 16 位 PCM WAV")
         rate = w.getframerate()
         ch = w.getnchannels()
         frames = w.getnframes()
         data = w.readframes(frames)
         if len(data) != frames * ch * 2:
-            raise ValueError("truncated PCM WAV: audio ends before the declared frame count")
+            raise ValueError("PCM WAV 被截断：音频在声明的帧数之前就结束了")
         # getnframes() rounds down. A further read stays inside the WAV data chunk.
         if w.readframes(1):
-            raise ValueError("truncated PCM WAV: incomplete final frame")
+            raise ValueError("PCM WAV 被截断：最后一帧不完整")
     if ch == 1:
         return data, rate
     samples = array.array("h")
@@ -76,7 +76,7 @@ async def mic_chunks(rate: int = 16000, chunk_ms: int = CHUNK_MS) -> AsyncIterat
     try:
         import sounddevice as sd
     except ImportError as exc:  # pragma: no cover - optional
-        raise RuntimeError("live mic needs the voice extra: pip install 'freefall[voice]'") from exc
+        raise RuntimeError("实时麦克风需要 voice 扩展：pip install 'freefall[voice]'") from exc
     loop = asyncio.get_running_loop()
     q: asyncio.Queue[bytes] = asyncio.Queue()
 

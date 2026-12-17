@@ -5,24 +5,24 @@ import Testing
 @Suite struct DisclosureTests {
     @Test func firstRunTextNamesTheProvider() {
         #expect(Disclosure.firstRun(recipients: ["OpenAI"])
-            == "Freefall sends your screen, your voice and the text of the app you are using to OpenAI, while it is running.")
+            == "Freefall 运行时会把你的屏幕、语音和你正在使用的应用的文字发送给 OpenAI。")
         #expect(Disclosure.firstRun(recipients: ["OpenRouter", "Google", "OpenAI"])
-            == "Freefall sends your screen, your voice and the text of the app you are using to OpenRouter, Google and OpenAI, while it is running.")
-        #expect(Disclosure.firstRun(recipients: []).contains("on this Mac only"))
+            == "Freefall 运行时会把你的屏幕、语音和你正在使用的应用的文字发送给 OpenRouter、Google和OpenAI。")
+        #expect(Disclosure.firstRun(recipients: []).contains("只在这台 Mac 上"))
     }
 
     @Test func voiceThatStaysOnTheMacIsNotListedAsSent() {
         #expect(Disclosure.firstRun(recipients: ["OpenAI"], voiceLocal: true)
-            == "Freefall sends your screen and the text of the app you are using to OpenAI, while it is running. Your voice stays on this Mac.")
+            == "Freefall 运行时会把你的屏幕和你正在使用的应用的文字发送给 OpenAI。你的语音只留在这台 Mac 上。")
         // Live is refused while voice stays local, so its company is not a recipient.
         #expect(Disclosure.recipients(provider: "Anthropic", liveProvider: "gemini-live:gemini-4-live", openAIKey: true, voiceLocal: true)
             == ["Anthropic", "OpenAI"])
         #expect(Disclosure.recipients(provider: "Anthropic", liveProvider: "gemini-live:gemini-4-live", openAIKey: true)
             == ["Anthropic", "Google", "OpenAI"])
         #expect(Disclosure.indicator(capture: .screen, targetApp: nil, recipients: ["OpenAI"], voiceLocal: true)
-            == "Sending your screen and app text to OpenAI; your voice stays on this Mac")
+            == "正在把你的屏幕和应用文字发送给 OpenAI；你的语音只留在这台 Mac 上")
         #expect(Disclosure.indicator(capture: .app, targetApp: "Safari", recipients: ["OpenAI"], active: false, voiceLocal: true)
-            == "Private: Safari only, shared with OpenAI when you ask; your voice stays on this Mac")
+            == "私密模式：仅 Safari，你提问时才会与 OpenAI 共享；你的语音只留在这台 Mac 上")
         #expect(!Disclosure.indicator(capture: .screen, targetApp: nil, recipients: ["OpenAI"], voiceLocal: true).contains("voice and"))
     }
 
@@ -47,20 +47,20 @@ import Testing
         // The setup-level first run passes it through.
         #expect(Disclosure.firstRun(provider: "Anthropic", model: nil, liveProvider: "gemini-live:x", liveOn: true,
                                     openAIKey: false, voiceLocal: true)
-            == "Freefall sends your screen and the text of the app you are using to Anthropic, while it is running. Your voice stays on this Mac.")
+            == "Freefall 运行时会把你的屏幕和你正在使用的应用的文字发送给 Anthropic。你的语音只留在这台 Mac 上。")
         #expect(Disclosure.firstRun(provider: "Anthropic", model: nil, liveProvider: "gemini-live:x", liveOn: true, openAIKey: false)
-            .contains("to Anthropic and Google"))
+            .contains("发送给 Anthropic和Google"))
     }
 
     @Test func localVoiceAndMemoryBothShow() {
         let both = Disclosure.firstRun(recipients: ["OpenAI"], voiceLocal: true, memoryOn: true)
-        #expect(both == "Freefall sends your screen and the text of the app you are using to OpenAI, while it is running. Your voice stays on this Mac. "
+        #expect(both == "Freefall 运行时会把你的屏幕和你正在使用的应用的文字发送给 OpenAI。你的语音只留在这台 Mac 上。 "
             + Disclosure.memorySent)
         #expect(!both.contains("your voice and"))
         // The setup-level overload passes both through.
         #expect(Disclosure.firstRun(provider: "Anthropic", model: nil, liveProvider: "gemini-live:x", liveOn: true,
                                     openAIKey: false, voiceLocal: true, memoryOn: true)
-            == "Freefall sends your screen and the text of the app you are using to Anthropic, while it is running. Your voice stays on this Mac. "
+            == "Freefall 运行时会把你的屏幕和你正在使用的应用的文字发送给 Anthropic。你的语音只留在这台 Mac 上。 "
             + Disclosure.memorySent)
     }
 
@@ -70,11 +70,11 @@ import Testing
         #expect(off == Disclosure.firstRun(recipients: ["OpenAI"]))  // unchanged when off
         #expect(!off.contains("Memory"))
         #expect(on == off + " " + Disclosure.memorySent)
-        #expect(on.contains("recent tasks and stated preferences") && on.contains("~/.freefall"))
+        #expect(on.contains("最近的任务和你明确说过的偏好") && on.contains("~/.freefall"))
         // A model on this Mac: memory stays there too.
         let local = Disclosure.firstRun(recipients: [], memoryOn: true)
         #expect(local.hasSuffix(Disclosure.memoryLocal))
-        #expect(local.contains("stay on this Mac"))
+        #expect(local.contains("只保存在这台 Mac"))
     }
 
     @Test func recipientsAreEveryCompanyThatGetsData() {
@@ -87,7 +87,7 @@ import Testing
         // Local and Demo models keep frames on the Mac.
         #expect(Disclosure.recipients(provider: "Local", liveProvider: nil, openAIKey: false).isEmpty)
         #expect(Disclosure.recipients(provider: "Demo", liveProvider: nil, openAIKey: true) == ["OpenAI"])
-        #expect(Disclosure.list(["A", "B"]) == "A and B")
+        #expect(Disclosure.list(["A", "B"]) == "A和B")
     }
 
     /// The Live model's company is named only while Live is on: the Demo model
@@ -95,14 +95,14 @@ import Testing
     @Test func firstRunNamesTheLiveModelOnlyWhileLiveIsOn() {
         let demoLiveOff = Disclosure.firstRun(provider: "Demo", model: "demo", liveProvider: "gemini-live:gemini-4-live",
                                               liveOn: false, openAIKey: false)
-        #expect(!demoLiveOff.contains("Google") && demoLiveOff.contains("on this Mac only"))
+        #expect(!demoLiveOff.contains("Google") && demoLiveOff.contains("只在这台 Mac 上"))
         #expect(Disclosure.firstRun(provider: "Demo", model: "demo", liveProvider: "gemini-live:gemini-4-live",
-                                    liveOn: true, openAIKey: false).contains("to Google,"))
+                                    liveOn: true, openAIKey: false).contains("发送给 Google。"))
         #expect(Disclosure.firstRun(provider: "OpenAI", model: "gpt-6-luna", liveProvider: "gemini-live:gemini-4-live",
                                     liveOn: false, openAIKey: true)
-            == "Freefall sends your screen, your voice and the text of the app you are using to OpenAI, while it is running.")
+            == "Freefall 运行时会把你的屏幕、语音和你正在使用的应用的文字发送给 OpenAI。")
         #expect(Disclosure.firstRun(provider: "Anthropic", model: nil, liveProvider: "gemini-live:gemini-4-live",
-                                    liveOn: true, openAIKey: false).contains("to Anthropic and Google,"))
+                                    liveOn: true, openAIKey: false).contains("发送给 Anthropic和Google。"))
     }
 
     /// The ChatGPT plan sends screenshots to OpenAI through the Codex CLI, with
@@ -112,10 +112,10 @@ import Testing
         #expect(Disclosure.recipients(provider: ChatGPTPlan.providerName, liveProvider: nil, openAIKey: false) == ["OpenAI"])
         let text = Disclosure.firstRun(provider: ChatGPTPlan.providerName, model: nil, liveProvider: "gemini-live:gemini-4-live",
                                        liveOn: false, openAIKey: false)
-        #expect(text == "Freefall sends your screen, your voice and the text of the app you are using to OpenAI, while it is running.")
+        #expect(text == "Freefall 运行时会把你的屏幕、语音和你正在使用的应用的文字发送给 OpenAI。")
         #expect(Disclosure.menuBarTitle(capture: .screen, targetApp: nil,
                                         recipients: Disclosure.recipients(provider: ChatGPTPlan.providerName, liveProvider: nil,
-                                                                          openAIKey: false)) == "Screen → OpenAI")
+                                                                          openAIKey: false)) == "屏幕 → OpenAI")
     }
 
     /// Picking DeepSeek (planner, and push to talk when no OpenAI key is
@@ -127,7 +127,7 @@ import Testing
         let deepseek = Disclosure.recipients(provider: "DeepSeek", model: "deepseek-flash", liveProvider: nil, openAIKey: false)
         #expect(deepseek == ["DeepSeek"])
         #expect(!consent.covers(deepseek) && consent.unaccepted(deepseek) == ["DeepSeek"])
-        #expect(Disclosure.newRecipientsLine(consent.unaccepted(deepseek)) == "New since you last agreed: DeepSeek.")
+        #expect(Disclosure.newRecipientsLine(consent.unaccepted(deepseek)) == "自你上次同意后新增：DeepSeek。")
         // With an OpenAI key saved, push to talk and the safety check use OpenAI: both named.
         #expect(Disclosure.recipients(provider: "DeepSeek", model: nil, liveProvider: nil, openAIKey: true) == ["DeepSeek", "OpenAI"])
         // A DeepSeek model routed through OpenRouter names both.
@@ -145,7 +145,7 @@ import Testing
         consent.accept(liveOff)
         #expect(consent.covers(liveOff))
         #expect(!consent.covers(liveOn) && consent.unaccepted(liveOn) == ["Google"])
-        #expect(Disclosure.newRecipientsLine(consent.unaccepted(liveOn)) == "New since you last agreed: Google.")
+        #expect(Disclosure.newRecipientsLine(consent.unaccepted(liveOn)) == "自你上次同意后新增：Google。")
         consent.accept(liveOn)
         #expect(consent.covers(liveOn) && consent.covers(liveOff))
         #expect(Disclosure.newRecipientsLine([]) == nil)
@@ -193,7 +193,7 @@ import Testing
         let remote = Disclosure.recipients(provider: "Local", liveProvider: nil, openAIKey: false,
                                            localBaseURL: "https://gpu-box.example.net/v1")
         #expect(remote == ["the Ollama server at gpu-box.example.net"])
-        #expect(Disclosure.firstRun(recipients: remote).contains("to the Ollama server at gpu-box.example.net,"))
+        #expect(Disclosure.firstRun(recipients: remote).contains("发送给 the Ollama server at gpu-box.example.net。"))
         #expect(!Disclosure.firstRun(recipients: remote).contains("this Mac"))
         #expect(Disclosure.recipients(provider: "Local", liveProvider: nil, openAIKey: false,
                                       localBaseURL: "http://192.168.1.20:11434/v1") == ["the Ollama server at 192.168.1.20"])
@@ -234,30 +234,30 @@ import Testing
         #expect(Disclosure.plannerName(provider: "OpenAI", model: "gpt-6-luna") == "OpenAI")
         #expect(Disclosure.plannerName(provider: "Local", model: "qwen/qwen2.5vl") == nil)  // stays on the Mac
         #expect(Disclosure.firstRun(recipients: ["OpenRouter (Google model)", "OpenAI"])
-            == "Freefall sends your screen, your voice and the text of the app you are using to OpenRouter (Google model) and OpenAI, while it is running.")
+            == "Freefall 运行时会把你的屏幕、语音和你正在使用的应用的文字发送给 OpenRouter (Google model)和OpenAI。")
     }
 
     /// Idle: frames stay with the brain on this Mac until you ask.
     @Test func idleIndicatorSaysSharedWhenYouAsk() {
         #expect(Disclosure.menuBarTitle(capture: .screen, targetApp: nil, recipients: ["OpenAI"], active: false)
-            == "Shared with OpenAI when you ask")
+            == "你提问时才会与 OpenAI 共享")
         #expect(Disclosure.menuBarTitle(capture: .app, targetApp: "Safari", recipients: ["OpenAI", "Google"], active: false)
-            == "Shared with OpenAI and Google when you ask")
+            == "你提问时才会与 OpenAI和Google 共享")
         #expect(Disclosure.indicator(capture: .screen, targetApp: nil, recipients: ["OpenAI"], active: false)
-            .hasPrefix("Shared with OpenAI when you ask"))
+            .hasPrefix("你提问时才会与 OpenAI 共享"))
         #expect(!Disclosure.indicator(capture: .screen, targetApp: nil, recipients: ["OpenAI"], active: false).contains("Sending"))
-        #expect(Disclosure.menuBarTitle(capture: .app, targetApp: nil, recipients: ["OpenAI"]) == "Private: no app picked")
-        #expect(Disclosure.menuBarTitle(capture: .screen, targetApp: nil, recipients: []) == "Stays on this Mac")
+        #expect(Disclosure.menuBarTitle(capture: .app, targetApp: nil, recipients: ["OpenAI"]) == "私密模式：未选择应用")
+        #expect(Disclosure.menuBarTitle(capture: .screen, targetApp: nil, recipients: []) == "只留在这台 Mac 上")
     }
 
     @Test func indicatorSaysWhatAndToWhom() {
         #expect(Disclosure.indicator(capture: .screen, targetApp: nil, recipients: ["OpenAI"])
-            == "Sending your screen, voice and app text to OpenAI")
+            == "正在把你的屏幕、语音和应用文字发送给 OpenAI")
         #expect(Disclosure.indicator(capture: .app, targetApp: "Safari", recipients: ["OpenAI", "Google"])
-            == "Private: sending only Safari to OpenAI and Google")
-        #expect(Disclosure.indicator(capture: .app, targetApp: nil, recipients: ["OpenAI"]).contains("pick an app"))
-        #expect(Disclosure.indicator(capture: .screen, targetApp: nil, recipients: []) == "Your screen, voice and app text stay on this Mac")
-        #expect(Disclosure.menuBarTitle(capture: .screen, targetApp: nil, recipients: ["OpenAI", "Google"]) == "Screen → OpenAI, Google")
+            == "私密模式：只把 Safari 发送给 OpenAI和Google")
+        #expect(Disclosure.indicator(capture: .app, targetApp: nil, recipients: ["OpenAI"]).contains("选择要共享的应用"))
+        #expect(Disclosure.indicator(capture: .screen, targetApp: nil, recipients: []) == "你的屏幕、语音和应用文字只留在这台 Mac 上")
+        #expect(Disclosure.menuBarTitle(capture: .screen, targetApp: nil, recipients: ["OpenAI", "Google"]) == "屏幕 → OpenAI、Google")
         #expect(Disclosure.menuBarTitle(capture: .app, targetApp: "Safari", recipients: ["OpenAI"]) == "Safari → OpenAI")
     }
 

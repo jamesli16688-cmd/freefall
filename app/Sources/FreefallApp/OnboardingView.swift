@@ -113,10 +113,10 @@ struct OnboardingView: View {
 
     var primaryTitle: String {
         switch flow.step {
-        case .welcome: return "Get started"
-        case .share: return "I understand"
-        case .firstTry: return "Done"
-        default: return "Continue"
+        case .welcome: return "开始使用"
+        case .share: return "我知道了"
+        case .firstTry: return "完成"
+        default: return "继续"
         }
     }
 
@@ -130,9 +130,9 @@ struct OnboardingView: View {
 
     var primaryHint: String {
         switch flow.step {
-        case .share: return "Agrees to what is sent and to whom, then goes to Permissions. Nothing is sent before this."
-        case .firstTry: return "Finishes setup. You can change all of this in Settings."
-        default: return "Goes to \(OnboardingStep(rawValue: flow.step.rawValue + 1)?.name ?? "the next step")"
+        case .share: return "同意发送的内容和接收方，然后前往「权限」。在此之前不会发送任何内容。"
+        case .firstTry: return "完成设置。之后可以在设置中更改所有这些内容。"
+        default: return "前往\(OnboardingStep(rawValue: flow.step.rawValue + 1)?.name ?? "下一步")"
         }
     }
 
@@ -149,7 +149,7 @@ struct OnboardingView: View {
                     .foregroundStyle(OB.heroInk)
                     .obLabel("Freefall")
                     .accessibilityAddTraits(.isHeader)
-                Text("Say what you want done.\nFreefall sees your screen and does it.")
+                Text("说出你想做的事。\nFreefall 会查看你的屏幕并完成它。")
                     .font(.system(size: subtitleSize * 1.35, weight: .medium))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(OB.heroInk)
@@ -158,10 +158,10 @@ struct OnboardingView: View {
                 Button(primaryTitle) { primary() }
                     .buttonStyle(OBPrimaryButton())
                     .keyboardShortcut(.defaultAction)
-                    .obControl(primaryTitle, hint: "Starts setup: six short steps. Return also does this.")
+                    .obControl(primaryTitle, hint: "开始设置：六个简短步骤。按 Return 也可以。")
                     .padding(.top, 28)
                 Spacer(minLength: 0)
-                Text("Six short steps. Change anything later in Settings.")
+                Text("六个简短步骤。之后可以在设置中更改任何内容。")
                     .font(.system(.callout, weight: .medium)).foregroundStyle(OB.heroInk)
                     .padding(.bottom, 26)
             }
@@ -211,12 +211,12 @@ struct OnboardingView: View {
                         .frame(width: s == flow.step ? 28 : 14, height: 5)
                 }
             }
-            Text("\(flow.step.rawValue) of \(OnboardingFlow.count - 1)  ·  \(flow.step.name)")
+            Text("第 \(flow.step.rawValue) 步，共 \(OnboardingFlow.count - 1) 步  ·  \(flow.step.name)")
                 .font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
             Spacer()
         }
         .accessibilityElement(children: .ignore)
-        .obLabel("Step \(flow.step.rawValue) of \(OnboardingFlow.count - 1): \(flow.step.name)")
+        .obLabel("第 \(flow.step.rawValue) 步，共 \(OnboardingFlow.count - 1) 步：\(flow.step.name)")
     }
 
     var header: some View {
@@ -238,38 +238,38 @@ struct OnboardingView: View {
         HStack(spacing: 14) {
             if flow.canGoBack {
                 Button { move { $0.back() } } label: {
-                    Label("Back", systemImage: "chevron.left").labelStyle(.titleAndIcon)
+                    Label("返回", systemImage: "chevron.left").labelStyle(.titleAndIcon)
                 }
                 .buttonStyle(OBTextButton())
                 .keyboardShortcut(.cancelAction)
-                .obControl("Back", hint: "Goes to the previous step. Esc also goes back.")
+                .obControl("返回", hint: "回到上一步。按 Esc 也可以返回。")
             }
             Spacer()
             if let note = footerNote {
                 Text(note).font(.system(.callout, weight: .medium)).foregroundStyle(OB.ink2)
             }
             if flow.canSkip {
-                Button("Skip") { move { $0.skip(facts) } }
+                Button("跳过") { move { $0.skip(facts) } }
                     .buttonStyle(OBTextButton())
-                    .obControl("Skip", hint: skipHint)
+                    .obControl("跳过", hint: skipHint)
             }
             Button(primaryTitle) { primary() }
                 .buttonStyle(OBPrimaryButton())
                 .keyboardShortcut(.defaultAction)
                 .disabled(!primaryEnabled)
-                .obControl(primaryTitle, hint: primaryHint + ". Return also does this.")
+                .obControl(primaryTitle, hint: primaryHint + "按 Return 也可以。")
         }
     }
 
     var skipHint: String {
-        if let target = flow.skipTarget(facts) { return "Keeps the defaults and goes to \(target.name)" }
-        return "Keeps the defaults and finishes setup"
+        if let target = flow.skipTarget(facts) { return "保留默认设置并前往\(target.name)" }
+        return "保留默认设置并完成设置"
     }
 
     var footerNote: String? {
         switch flow.step {
-        case .permissions: return "\(grantedCount) of 3 allowed"
-        case .firstTry where !flow.canFinish(facts): return "Agree to what is sent first"
+        case .permissions: return "已允许 \(grantedCount) / 3"
+        case .firstTry where !flow.canFinish(facts): return "请先同意发送的内容"
         default: return nil
         }
     }
@@ -281,12 +281,12 @@ struct OnboardingView: View {
     var copy: Copy {
         switch flow.step {
         case .welcome: return Copy(title: "Freefall", subtitle: "")
-        case .model: return Copy(title: "Pick your model", subtitle: "It plans every step. Each option says who gets your data.")
-        case .share: return Copy(title: "What is sent, and to whom", subtitle: "Nothing leaves your Mac until you agree.")
-        case .permissions: return Copy(title: "Let Freefall see, hear and act", subtitle: "Each one opens the right page in System Settings.")
-        case .voice: return Copy(title: "Talk to it", subtitle: "Answers appear written on screen. Speaking them is up to you.")
-        case .modes: return Copy(title: "How it works with you", subtitle: "Background is the default. You can stop it any time.")
-        case .firstTry: return Copy(title: "Try it safely", subtitle: "A practice app, right here. Nothing on your Mac is touched.")
+        case .model: return Copy(title: "选择你的模型", subtitle: "它负责规划每一步。每个选项都会说明谁会收到你的数据。")
+        case .share: return Copy(title: "发送什么、发给谁", subtitle: "在你同意之前，没有任何内容离开这台 Mac。")
+        case .permissions: return Copy(title: "让 Freefall 查看、聆听和操作", subtitle: "每一项都会打开系统设置中的相应页面。")
+        case .voice: return Copy(title: "和它说话", subtitle: "回答会以文字显示在屏幕上。是否朗读由你决定。")
+        case .modes: return Copy(title: "它如何与你配合", subtitle: "默认使用后台模式。你可以随时停止它。")
+        case .firstTry: return Copy(title: "安全地试一试", subtitle: "就在这里使用练习应用。不会触碰这台 Mac 上的任何内容。")
         }
     }
 
@@ -327,7 +327,7 @@ struct OnboardingView: View {
         let r = Disclosure.recipients(provider: provider, model: model, liveProvider: nil,
                                       openAIKey: state.keyIsSaved("OPENAI_API_KEY"),
                                       localBaseURL: state.localBaseURL, voiceLocal: state.voiceStaysLocal)
-        return r.isEmpty ? "Data stays on this Mac" : "Data goes to \(Disclosure.list(r))"
+        return r.isEmpty ? "数据保留在这台 Mac 上" : "数据发送给 \(Disclosure.list(r))"
     }
 
     func pick(_ name: String) {
@@ -340,23 +340,23 @@ struct OnboardingView: View {
 
     /// Under the Demo model. Not "nothing leaves this Mac": with a saved key,
     /// speech to text and the safety check still go to that company.
-    static let demoLine = "Demo runs on this Mac and never acts. It shows a plan and where it would act. Pick a real model to get work done."
+    static let demoLine = "Demo 在这台 Mac 上运行，绝不实际操作。它会显示计划以及会在哪里操作。选择一个真正的模型来完成工作。"
 
     @ViewBuilder var modelStep: some View {
         let cols = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
         LazyVGrid(columns: cols, alignment: .leading, spacing: 12) {
-            OBChoiceCard(icon: "bubble.left.and.text.bubble.right.fill", title: "ChatGPT plan",
+            OBChoiceCard(icon: "bubble.left.and.text.bubble.right.fill", title: "ChatGPT 套餐",
                          line: state.chatgptSignIn.usable || kind == .chatgpt
-                            ? "Your ChatGPT subscription, through the Codex CLI. No API key."
+                            ? "通过 Codex CLI 使用你的 ChatGPT 订阅。无需 API 密钥。"
                             : state.chatgptSignIn.summary,
                          footnote: dataLine(ChatGPTPlan.providerName), selected: kind == .chatgpt,
                          enabled: kind == .chatgpt || state.chatgptSignIn.usable) { pick(ChatGPTPlan.providerName) }
                 .disabled(kind != .chatgpt && !state.chatgptSignIn.usable)
-            OBChoiceCard(icon: "key.fill", title: "OpenAI key", line: "Your own API key, kept in the Keychain.",
+            OBChoiceCard(icon: "key.fill", title: "OpenAI 密钥", line: "你自己的 API 密钥，保存在钥匙串中。",
                          footnote: dataLine("OpenAI"), selected: kind == .openai) { pick("OpenAI") }
-            OBChoiceCard(icon: "square.grid.2x2.fill", title: "Other providers", line: "OpenRouter, Anthropic or Gemini, with your key.",
+            OBChoiceCard(icon: "square.grid.2x2.fill", title: "其他供应商", line: "OpenRouter、Anthropic 或 Gemini，使用你的密钥。",
                          footnote: dataLine(otherName), selected: kind == .other) { pick(otherName) }
-            OBChoiceCard(icon: "desktopcomputer", title: "Fully local", line: "Ollama on this Mac. No key, no cloud.",
+            OBChoiceCard(icon: "desktopcomputer", title: "完全本地", line: "在这台 Mac 上使用 Ollama。无需密钥，不用云端。",
                          footnote: dataLine("Local"), selected: kind == .local) { pick("Local") }
         }
         modelDetail.padding(.top, 14)
@@ -369,23 +369,23 @@ struct OnboardingView: View {
             switch kind {
             case .chatgpt:
                 HStack(spacing: 10) {
-                    OBStatusTag(on: state.chatgptSignIn.usable, onText: "Signed in", offText: "Not signed in")
+                    OBStatusTag(on: state.chatgptSignIn.usable, onText: "已登录", offText: "未登录")
                     Text(state.chatgptSignIn.summary).font(.callout).foregroundStyle(OB.ink2)
-                    Button("Check again") { state.checkChatGPTPlan() }.buttonStyle(OBTextButton(accent: true))
-                        .obControl("Check again", hint: "Asks the Codex CLI again whether it is signed in")
+                    Button("重新检查") { state.checkChatGPTPlan() }.buttonStyle(OBTextButton(accent: true))
+                        .obControl("重新检查", hint: "再次询问 Codex CLI 是否已登录")
                 }
             case .openai, .other:
                 if kind == .other {
-                    OBSegments(label: "Provider", options: Self.otherProviders.map { ($0, $0) },
+                    OBSegments(label: "供应商", options: Self.otherProviders.map { ($0, $0) },
                                selection: Binding(get: { state.provider }, set: { pick($0) }))
                 }
                 keyRow
             case .local:
-                Text("Install Ollama and pull the model once. Freefall never downloads it for you.")
+                Text("安装 Ollama 并拉取一次模型。Freefall 绝不会替你下载它。")
                     .font(.callout).foregroundStyle(OB.ink2)
             case .demo:
                 HStack(spacing: 10) {
-                    OBStatusTag(on: true, onText: "Demo model")
+                    OBStatusTag(on: true, onText: "Demo 模型")
                     Text(Self.demoLine).font(.callout).foregroundStyle(OB.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -394,9 +394,9 @@ struct OnboardingView: View {
                 if kind == .openai || kind == .other || kind == .local { modelRow }
                 Spacer(minLength: 0)
                 if kind != .demo {
-                    Button("Just looking? Use the Demo model") { pick("Demo") }
+                    Button("只是看看？使用 Demo 模型") { pick("Demo") }
                         .buttonStyle(OBTextButton(accent: true))
-                        .obControl("Just looking? Use the Demo model", hint: "A scripted model with no key and no network, for a first look")
+                        .obControl("只是看看？使用 Demo 模型", hint: "一个脚本模型，无需密钥、不联网，适合先了解一下")
                 }
             }
         }
@@ -406,46 +406,46 @@ struct OnboardingView: View {
         if let account = chosen.keyAccount {
             HStack(spacing: 10) {
                 if hasKey && !keyDraft.replacing {
-                    OBStatusTag(on: true, onText: "Key saved in Keychain")
-                    Button("Replace") { keyDraft.beginReplacement() }.buttonStyle(OBTextButton(accent: true))
-                        .obControl("Replace key", hint: "Paste a new \(chosen.name) key")
+                    OBStatusTag(on: true, onText: "密钥已保存在钥匙串中")
+                    Button("替换") { keyDraft.beginReplacement() }.buttonStyle(OBTextButton(accent: true))
+                        .obControl("替换密钥", hint: "粘贴新的 \(chosen.name) 密钥")
                 } else {
                     Group {
                         if isStatic {
-                            OBFieldLook(text: "Paste your \(chosen.name) key", placeholder: true)
+                            OBFieldLook(text: "粘贴你的 \(chosen.name) 密钥", placeholder: true)
                         } else {
-                            SecureField("Paste your \(chosen.name) key", text: $keyDraft.value)
+                            SecureField("粘贴你的 \(chosen.name) 密钥", text: $keyDraft.value)
                                 .textFieldStyle(.roundedBorder).font(.body)
                                 .onSubmit(saveKey)
                         }
                     }
-                    .obControl("\(chosen.name) API key", hint: "Saved to the login Keychain, never to a file. Return saves it.")
-                    Button("Save key", action: saveKey).buttonStyle(OBSecondaryButton()).disabled(!keyDraft.canSave)
-                        .obControl("Save key", hint: "Saves the key to the login Keychain")
+                    .obControl("\(chosen.name) API 密钥", hint: "保存到登录钥匙串，绝不写入文件。按 Return 保存。")
+                    Button("保存密钥", action: saveKey).buttonStyle(OBSecondaryButton()).disabled(!keyDraft.canSave)
+                        .obControl("保存密钥", hint: "把密钥保存到登录钥匙串")
                 }
             }
             if keyDraft.saveFailed {
-                Label("Could not save to Keychain. Try again.", systemImage: "exclamationmark.triangle.fill")
+                Label("无法保存到钥匙串。请重试。", systemImage: "exclamationmark.triangle.fill")
                     .font(.callout).foregroundStyle(OB.ink)
             }
-            Text("Get one at \(chosen.keyHint). Kept as \(account) in your login Keychain.")
+            Text("可在 \(chosen.keyHint) 获取。以 \(account) 保存在你的登录钥匙串中。")
                 .font(.callout).foregroundStyle(OB.ink2)
         }
     }
 
     var modelRow: some View {
         HStack(spacing: 10) {
-            Text("Model").font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
+            Text("模型").font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
             Group {
                 if isStatic {
                     OBFieldLook(text: state.model, mono: true).frame(width: 220)
                 } else {
-                    TextField("Model", text: $state.model).font(.system(.body, design: .monospaced))
+                    TextField("模型", text: $state.model).font(.system(.body, design: .monospaced))
                         .textFieldStyle(.roundedBorder).frame(width: 220)
                         .onSubmit { state.applyBrainSettings() }  // as in Settings: a running brain picks it up
                 }
             }
-            .obControl("Model name", hint: "The model id for \(chosen.name). The default is fine.")
+            .obControl("模型名称", hint: "\(chosen.name) 的模型 ID。使用默认值即可。")
         }
     }
 
@@ -478,15 +478,15 @@ struct OnboardingView: View {
                     .font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink)
             }
             HStack(spacing: 12) {
-                Text("Share").font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
-                OBSegments(label: "Share", options: [(CaptureMode.screen, "Whole screen"), (CaptureMode.app, "Private mode: one app")],
+                Text("共享").font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
+                OBSegments(label: "共享", options: [(CaptureMode.screen, "整个屏幕"), (CaptureMode.app, "私密模式：一个应用")],
                            selection: $state.captureMode)
             }
             if state.captureMode == .app {
                 privateAppRow
-                Text(state.sendingText + ".").font(.callout).foregroundStyle(OB.ink2)
+                Text(state.sendingText + "。").font(.callout).foregroundStyle(OB.ink2)
             } else {
-                Text(Disclosure.privateModeHint + " Turn it on here or later in Settings > Privacy.")
+                Text(Disclosure.privateModeHint + "可在此开启，也可稍后在「设置 > 隐私」中开启。")
                     .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -494,20 +494,20 @@ struct OnboardingView: View {
 
     var privateAppRow: some View {
         HStack(spacing: 10) {
-            Text("App to share").font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
+            Text("要共享的应用").font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
             Group {
                 if isStatic {
-                    OBFieldLook(text: state.privateApp.isEmpty ? "Pick an app" : state.privateApp, placeholder: state.privateApp.isEmpty,
+                    OBFieldLook(text: state.privateApp.isEmpty ? "选择一个应用" : state.privateApp, placeholder: state.privateApp.isEmpty,
                                 menu: true).frame(width: 220)
                 } else {
-                    Picker("App to share", selection: $state.privateApp) {
-                        Text("Pick an app").tag("")
+                    Picker("要共享的应用", selection: $state.privateApp) {
+                        Text("选择一个应用").tag("")
                         ForEach(apps, id: \.self) { Text($0).tag($0) }
                     }
                     .labelsHidden().frame(width: 220)
                 }
             }
-            .obControl("App to share in Private mode", hint: "Only this app's windows are sent. The rest is blacked out.")
+            .obControl("私密模式下要共享的应用", hint: "只发送此应用的窗口，其余内容会被遮黑。")
         }
     }
 
@@ -520,32 +520,32 @@ struct OnboardingView: View {
 
     @ViewBuilder var permissionsStep: some View {
         VStack(spacing: 10) {
-            permissionRow(icon: "hand.tap.fill", name: "Accessibility",
-                          why: "Press buttons and type for you. Stops the moment you touch the mouse.",
-                          granted: axGranted, button: "Open Settings") {
+            permissionRow(icon: "hand.tap.fill", name: "辅助功能",
+                          why: "为你按下按钮并输入内容。你一触碰鼠标就会立即停止。",
+                          granted: axGranted, button: "打开设置") {
                 PermissionsModel.open("Privacy_Accessibility")
             }
-            permissionRow(icon: "rectangle.dashed.badge.record", name: "Screen Recording",
-                          why: "See your screen, so it knows where to click.",
-                          granted: screenGranted, button: "Open Settings") {
+            permissionRow(icon: "rectangle.dashed.badge.record", name: "屏幕录制",
+                          why: "查看你的屏幕，以便知道在哪里点击。",
+                          granted: screenGranted, button: "打开设置") {
                 PermissionsModel.open("Privacy_ScreenCapture")
             }
-            permissionRow(icon: "mic.fill", name: "Microphone",
-                          why: "Hear you while you hold the talk keys.",
+            permissionRow(icon: "mic.fill", name: "麦克风",
+                          why: "在你按住说话键时听你说话。",
                           note: micNote,
-                          granted: micGranted, button: mic.status == .notDetermined ? "Allow" : "Open Settings") {
+                          granted: micGranted, button: mic.status == .notDetermined ? "允许" : "打开设置") {
                 Task { await mic.resolve { PermissionsModel.open("Privacy_Microphone") } }
             }
             .disabled(mic.requesting)
         }
-        Text("Not now? Continue, and turn them on later in Settings > Privacy.")
+        Text("现在不开启？可以先继续，稍后在「设置 > 隐私」中开启。")
             .font(.callout).foregroundStyle(OB.ink2).padding(.top, 12)
     }
 
     var micNote: String? {
         switch mic.status {
-        case .denied: return "Turn on Freefall in Privacy & Security > Microphone."
-        case .restricted: return "Your Mac restricts microphone access."
+        case .denied: return "请在「隐私与安全性」>「麦克风」中开启 Freefall。"
+        case .restricted: return "你的 Mac 限制了麦克风访问。"
         default: return nil
         }
     }
@@ -564,13 +564,13 @@ struct OnboardingView: View {
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 8)
-            OBStatusTag(on: granted, onText: "Allowed", offText: "Not yet")
+            OBStatusTag(on: granted, onText: "已允许", offText: "尚未允许")
                 .accessibilityElement(children: .ignore)
-                .obLabel("\(name): \(granted ? "allowed" : "not allowed yet")")
+                .obLabel("\(name)：\(granted ? "已允许" : "尚未允许")")
             if !granted {
                 Button(button, action: action).buttonStyle(OBSecondaryButton())
-                    .obControl(button == "Allow" ? "Allow \(name)" : "Open System Settings for \(name)",
-                               hint: button == "Allow" ? "macOS asks you once" : "Opens Privacy & Security > \(name). Turn on Freefall there.")
+                    .obControl(button == "允许" ? "允许\(name)" : "为\(name)打开系统设置",
+                               hint: button == "允许" ? "macOS 会询问你一次" : "打开「隐私与安全性」>「\(name)」，在那里开启 Freefall。")
             }
         }
         .padding(14)
@@ -583,38 +583,38 @@ struct OnboardingView: View {
     @ViewBuilder var voiceStep: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 10) {
-                Text("Hold").font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
+                Text("按住").font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
                 if state.companion.talk == .defaultTalk {
-                    OBKeycap(text: "⌃ control")
+                    OBKeycap(text: "⌃ Control")
                     Text("+").font(.title3).foregroundStyle(OB.ink2)
-                    OBKeycap(text: "space")
+                    OBKeycap(text: "空格")
                 } else {
                     OBKeycap(text: state.companion.talk.display)
                 }
-                Text("to talk, in any app.").font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
+                Text("即可在任何应用中说话。").font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
             }
             .accessibilityElement(children: .ignore)
-            .obLabel("Hold \(state.companion.talk.words) to talk, in any app. Change it in Settings > Shortcuts.")
+            .obLabel("在任何应用中按住 \(state.companion.talk.words) 即可说话。可在「设置 > 快捷键」中更改。")
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 12) {
-                    Text("Speech to text").font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink).frame(width: 130, alignment: .leading)
-                    OBSegments(label: "Speech to text", options: [(true, "On this Mac"), (false, "Cloud")],
+                    Text("语音转文字").font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink).frame(width: 130, alignment: .leading)
+                    OBSegments(label: "语音转文字", options: [(true, "在这台 Mac 上"), (false, "云端")],
                                selection: Binding(get: { state.voiceLocal }, set: { state.setVoiceLocal($0) }))
                 }
                 Text(state.voiceLocal
-                     ? "Whisper on this Mac turns speech into text. Set it up once (README: Voice that stays on your Mac). Live stays off."
-                     : "Your voice is sent with your request, to the companies on the previous screen.")
+                     ? "这台 Mac 上的 Whisper 会把语音转成文字。只需设置一次（README：Voice that stays on your Mac）。Live 保持关闭。"
+                     : "你的语音会随请求一起发送给上一页列出的公司。")
                     .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
             }
 
             VStack(alignment: .leading, spacing: 10) {
-                OBSwitch(title: "Also speak replies", detail: "Off by default. Answers are always written on screen; this reads them out loud too.",
-                         isOn: $state.voiceOn, hint: "Turns spoken replies on or off. Answers stay written on screen either way.")
+                OBSwitch(title: "同时朗读回复", detail: "默认关闭。回答始终会显示在屏幕上；开启后还会朗读出来。",
+                         isOn: $state.voiceOn, hint: "开启或关闭语音回复。无论哪种方式，回答都会显示在屏幕上。")
                 if state.voiceOn {
                     HStack(spacing: 12) {
-                        Text("Voice").font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink).frame(width: 130, alignment: .leading)
-                        OBSegments(label: "Reply voice", options: [(SpeechSettings.Engine.system, "On this Mac"), (.openai, "OpenAI")],
+                        Text("声音").font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink).frame(width: 130, alignment: .leading)
+                        OBSegments(label: "回复声音", options: [(SpeechSettings.Engine.system, "在这台 Mac 上"), (.openai, "OpenAI")],
                                    selection: Binding(get: { state.voiceEngine }, set: { e in
                                        state.voiceEngine = e
                                        state.voiceName = ""
@@ -622,10 +622,10 @@ struct OnboardingView: View {
                     }
                     HStack(spacing: 12) {
                         Button { state.playTestReply() } label: {
-                            Label("Play a test reply", systemImage: "speaker.wave.2.fill").labelStyle(.titleAndIcon)
+                            Label("播放测试回复", systemImage: "speaker.wave.2.fill").labelStyle(.titleAndIcon)
                         }
                         .buttonStyle(OBSecondaryButton())
-                        .obControl("Play a test reply", hint: "Speaks one sample line in the chosen voice. No microphone needed.")
+                        .obControl("播放测试回复", hint: "用所选声音朗读一句示例。无需麦克风。")
                         Text(voiceNote).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -634,9 +634,9 @@ struct OnboardingView: View {
     }
 
     var voiceNote: String {
-        if state.voiceEngine == .system { return "Spoken on this Mac. Nothing leaves it." }
+        if state.voiceEngine == .system { return "在这台 Mac 上朗读。没有任何内容离开它。" }
         return state.keyIsSaved("OPENAI_API_KEY")
-            ? "Each reply's text goes to OpenAI." : "Needs an OpenAI key. Until then it speaks on this Mac."
+            ? "每条回复的文字都会发送给 OpenAI。" : "需要 OpenAI 密钥。在此之前会在这台 Mac 上朗读。"
     }
 
     // MARK: - 6. Modes
@@ -644,30 +644,30 @@ struct OnboardingView: View {
     @ViewBuilder var modesStep: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 12) {
-                OBChoiceCard(icon: "sparkles", title: "Background",
-                             line: "Acts in your apps while you keep working. Your pointer stays put.",
-                             footnote: "Default", selected: state.mode == .background) { state.mode = .background }
-                OBChoiceCard(icon: "hand.point.up.left.fill", title: "Guide",
-                             line: "Explains, points and draws. You do the clicking.",
-                             footnote: "Never acts", selected: state.mode == .guide) { state.mode = .guide }
+                OBChoiceCard(icon: "sparkles", title: "后台",
+                             line: "在你的应用中操作，你可以继续工作，指针不会移动。",
+                             footnote: "默认", selected: state.mode == .background) { state.mode = .background }
+                OBChoiceCard(icon: "hand.point.up.left.fill", title: "引导",
+                             line: "讲解、指点和绘图。由你来点击。",
+                             footnote: "绝不自行操作", selected: state.mode == .guide) { state.mode = .guide }
             }
             .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 10) {
-                OBSwitch(title: "Private mode", detail: "Shares one app you pick. Everything else is blacked out.",
+                OBSwitch(title: "私密模式", detail: "共享你选择的一个应用，其他内容都会被遮黑。",
                          isOn: Binding(get: { state.captureMode == .app }, set: { state.captureMode = $0 ? .app : .screen }),
-                         hint: "Sends only one app's windows instead of the whole screen")
+                         hint: "只发送一个应用的窗口，而不是整个屏幕")
                 if state.captureMode == .app { privateAppRow }
             }
             .padding(14)
             .background(RoundedRectangle(cornerRadius: 14).fill(OB.card))
             VStack(alignment: .leading, spacing: 10) {
                 safetyRow(lead: HStack(spacing: 6) { OBKeycap(text: "esc"); OBKeycap(text: "esc") },
-                          text: "Press Esc twice to stop everything, any time.",
-                          spoken: "Press Escape twice to stop everything, any time.")
+                          text: "随时连按两次 Esc 即可停止一切。",
+                          spoken: "随时连按两次 Escape 键即可停止一切。")
                 safetyRow(lead: Image(systemName: "hand.raised.fill").font(.system(size: 20, weight: .semibold)).foregroundStyle(OB.ink),
                           text: state.confirmRisky
-                            ? "It asks first only before sends, deletes, purchases, payments and passwords."
-                            : "Asking first is off. Turn it on in Settings > Safety.")
+                            ? "它只会在发送、删除、购买、付款和输入密码前先询问。"
+                            : "「先询问」已关闭。可在「设置 > 安全」中开启。")
             }
         }
     }
@@ -689,39 +689,39 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
                 Button { runGuide() } label: {
-                    Label(guide == .idle ? "Show me" : "Run again", systemImage: "play.fill").labelStyle(.titleAndIcon)
+                    Label(guide == .idle ? "演示给我看" : "再次运行", systemImage: "play.fill").labelStyle(.titleAndIcon)
                 }
                 .buttonStyle(OBSecondaryButton())
                 .disabled(guide.running)
-                .obControl(guide == .idle ? "Show me" : "Run again",
-                           hint: "Freefall searches a practice directory in the picture above. Nothing on your Mac is touched.")
+                .obControl(guide == .idle ? "演示给我看" : "再次运行",
+                           hint: "Freefall 会在上图中的练习名录里搜索。不会触碰这台 Mac 上的任何内容。")
                 Text(guide.caption).font(.system(.body, weight: .medium)).foregroundStyle(OB.ink2)
-                    .obLabel("Practice: \(guide.caption)")
+                    .obLabel("练习：\(guide.caption)")
             }
             HStack(spacing: 10) {
-                Button(hasKey ? "Or try a dry run on your own screen" : "Or try \u{201C}\(AppState.instantDemoText)\u{201D} on your screen") {
+                Button(hasKey ? "或者在你自己的屏幕上试一次演练" : "或者在你的屏幕上试试 \u{201C}\(AppState.instantDemoText)\u{201D}") {
                     hasKey ? state.runDemo() : state.runInstantDemo()
                 }
                 .buttonStyle(OBTextButton(accent: true))
                 .disabled(!flow.maySend(facts) || state.demo == .running)
-                .obControl(hasKey ? "Try a dry run on your own screen" : "Try \(AppState.instantDemoText) on your screen",
-                           hint: "Dry run: Freefall looks and plans on your real screen, and clicks nothing. Uses the model you picked.")
+                .obControl(hasKey ? "在你自己的屏幕上试一次演练" : "在你的屏幕上试试 \(AppState.instantDemoText)",
+                           hint: "演练：Freefall 会在你的真实屏幕上查看并规划，但不点击任何内容。使用你选择的模型。")
                 if let line = demoLine { Text(line).font(.callout).foregroundStyle(OB.ink2).lineLimit(2) }
             }
             VStack(spacing: 12) {
-                OBSwitch(title: "Open Freefall at login", detail: launchNote,
+                OBSwitch(title: "登录时打开 Freefall", detail: launchNote,
                          isOn: Binding(get: { launchAtLogin }, set: { on in
                              state.loginItem.set(on)
                              launchAtLogin = state.loginItem.isOn
                              launchNote = state.loginItem.note
-                         }), hint: "Starts Freefall when you log in")
-                OBSwitch(title: "Remember my recent tasks", detail: "Kept on this Mac. A short summary goes with each request.",
-                         isOn: $state.companion.memoryEnabled, hint: "Memory of your recent tasks and stated preferences")
+                         }), hint: "登录时启动 Freefall")
+                OBSwitch(title: "记住我最近的任务", detail: "保存在这台 Mac 上。每次请求都会附带一份简短摘要。",
+                         isOn: $state.companion.memoryEnabled, hint: "记住你最近的任务和你说明的偏好")
             }
             .padding(14)
             .background(RoundedRectangle(cornerRadius: 14).fill(OB.card))
             openLine
-            Label("You can change all of this in Settings.", systemImage: "gearshape.fill")
+            Label("你可以在设置中更改所有这些内容。", systemImage: "gearshape.fill")
                 .font(.system(.body, weight: .medium)).foregroundStyle(OB.ink2)
         }
     }
@@ -730,11 +730,11 @@ struct OnboardingView: View {
     /// Only a shortcut that works on this Mac is offered; a clash is said plainly.
     var openLine: some View {
         let open = state.workingOpenShortcut
-        let fallback = "Open Freefall any time from its menu-bar icon, or open the app again from Finder."
+        let fallback = "随时可以从菜单栏图标打开 Freefall，或从 Finder 再次打开该应用。"
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
                 if let open { OBKeycap(text: open.display) }
-                Text(open == nil ? fallback : "opens Freefall from any app, even when its menu-bar icon is hidden.")
+                Text(open == nil ? fallback : "可在任何应用中打开 Freefall，即使菜单栏图标被隐藏。")
                     .font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -745,15 +745,15 @@ struct OnboardingView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .obLabel((open.map { "Press \($0.words) to open Freefall from any app, even when its menu-bar icon is hidden." }
+        .obLabel((open.map { "按 \($0.words) 可在任何应用中打开 Freefall，即使菜单栏图标被隐藏。" }
                   ?? fallback) + (state.openShortcutNote.map { " " + $0 } ?? ""))
     }
 
     var demoLine: String? {
         switch state.demo {
         case .idle: return nil
-        case .running: return state.brainNote ?? "Planning on your screen"
-        case .done(let n, _): return state.demoInstant ? "Ran instantly. Dry run, nothing moved." : "Planned \(n) step\(n == 1 ? "" : "s"). Nothing was clicked."
+        case .running: return state.brainNote ?? "正在你的屏幕上规划"
+        case .done(let n, _): return state.demoInstant ? "已即时运行。演练模式，没有任何内容移动。" : "已规划 \(n) 步。没有点击任何内容。"
         case .failed(let why): return why
         }
     }
@@ -766,7 +766,7 @@ struct OnboardingView: View {
                 AccessibilityNotification.Announcement(phase.caption).post()
                 do { try await Task.sleep(for: .milliseconds(reduceMotion ? 700 : 1100)) } catch { return }
             }
-            if state.voiceOn { state.playTestReply("Found one result: Jev Lindqvist.") }
+            if state.voiceOn { state.playTestReply("找到一个结果：Jev Lindqvist。") }
         }
     }
 
@@ -778,7 +778,7 @@ struct OnboardingView: View {
             switch flow.step {
             case .welcome: EmptyView()
             case .model: ModelArt(selected: state.provider)
-            case .share: ShareArt(recipients: state.shownRecipients, privateApp: state.captureMode == .app ? (state.sharedApp ?? "One app") : nil)
+            case .share: ShareArt(recipients: state.shownRecipients, privateApp: state.captureMode == .app ? (state.sharedApp ?? "一个应用") : nil)
             case .permissions: PermissionsArt(granted: [axGranted, screenGranted, micGranted])
             case .voice: VoiceArt()
             case .modes: ModesArt()
@@ -801,12 +801,12 @@ enum GuidePhase: Int, CaseIterable {
 
     var caption: String {
         switch self {
-        case .idle: return "Watch it search a practice app."
-        case .asked: return "You said: search the directory for Jev."
-        case .clickField: return "Clicking the search field"
-        case .typing: return "Typing Jev"
-        case .pressSearch: return "Pressing Search"
-        case .done: return "Done. Your pointer never moved."
+        case .idle: return "看它搜索一个练习应用。"
+        case .asked: return "你说：在名录中搜索 Jev。"
+        case .clickField: return "正在点击搜索框"
+        case .typing: return "正在输入 Jev"
+        case .pressSearch: return "正在按下搜索"
+        case .done: return "完成。你的指针从未移动。"
         }
     }
 }

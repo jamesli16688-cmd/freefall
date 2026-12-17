@@ -22,9 +22,9 @@ import FreefallCore
         session.captureStartFailed(source, error: refused, permitted: false)
         session.captureStartFailed(source, error: refused, permitted: false)
         #expect(!session.capturing)
-        #expect(errors == [ErrorEvent(code: "capture_start", message: "Check Screen Recording permission")])
+        #expect(errors == [ErrorEvent(code: "capture_start", message: "请检查「屏幕录制」权限")])
         session.captureStartFailed(source, error: refused, permitted: true)
-        #expect(errors.last?.message == "Show the shared app's window")
+        #expect(errors.last?.message == "请显示所共享应用的窗口")
         #expect(!logs.joined().contains("PrivateTestTarget"))
         #expect(session.configCapture().mode == .app)
         #expect(session.configCapture().targetApp == config.targetApp)
@@ -40,7 +40,7 @@ import FreefallCore
         session.events.error = { errors.append($0.message) }
         session.captureStartFailed(source, error: NSError(domain: "Freefall", code: 2), permitted: true)
         session.captureStartFailed(source, error: NSError(domain: "Different", code: 2), permitted: true)
-        #expect(errors == ["Choose an app to share", "Screen capture failed. Try reconnecting."])
+        #expect(errors == ["请选择要共享的应用", "屏幕捕获失败。请尝试重新连接。"])
         #expect(session.configCapture().mode == .app && session.configCapture().targetApp == nil)
     }
 

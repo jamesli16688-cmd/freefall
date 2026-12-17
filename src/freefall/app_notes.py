@@ -51,7 +51,7 @@ def _lock_windows(fd: int) -> None:
             return
         except OSError:
             if time.monotonic() >= deadline:
-                raise AppNotesError("another program kept the per-app notes locked; try again") from None
+                raise AppNotesError("另一个程序一直锁着按 App 的备注；请重试") from None
             time.sleep(0.01)
 
 
@@ -97,21 +97,21 @@ def shown_name_hint(app: str, running) -> str | None:
 
 def _check_app(name: str) -> str:
     if not isinstance(name, str) or not app_key(name):
-        raise AppNotesError("app name is empty")
+        raise AppNotesError("App 名称为空")
     name = name.strip()
     if len(name) > MAX_APP_NAME or not name.isprintable():
-        raise AppNotesError(f"app name must be printable and at most {MAX_APP_NAME} characters")
+        raise AppNotesError(f"App 名称必须是可打印字符且不超过 {MAX_APP_NAME} 个字符")
     return name
 
 
 def _check_line(line: str) -> str:
     if not isinstance(line, str) or not line.strip():
-        raise AppNotesError("note is empty")
+        raise AppNotesError("备注为空")
     line = line.strip()
     if not line.isprintable():
-        raise AppNotesError("a note is one line of plain text")
+        raise AppNotesError("备注只能是一行纯文本")
     if len(line) > MAX_CHARS:
-        raise AppNotesError(f"a note is at most {MAX_CHARS} characters")
+        raise AppNotesError(f"备注最多 {MAX_CHARS} 个字符")
     return line
 
 
@@ -131,10 +131,10 @@ class AppNotes:
         except FileNotFoundError:
             return {}
         except (OSError, ValueError) as exc:
-            raise AppNotesError(f"cannot read {self.path}: {exc}") from exc
+            raise AppNotesError(f"无法读取 {self.path}：{exc}") from exc
         apps = raw.get("apps") if isinstance(raw, dict) else None
         if not isinstance(apps, dict):
-            raise AppNotesError(f"cannot read {self.path}: no apps table")
+            raise AppNotesError(f"无法读取 {self.path}：没有 apps 表")
         # The file can be edited by hand: keep only what the caps allow.
         out: dict[str, list[str]] = {}
         for name, lines in apps.items():
@@ -229,14 +229,14 @@ class AppNotes:
             stored = next((a for a in notes if app_key(a) == app_key(app)), None)
             if stored is None:
                 if len(notes) >= MAX_APPS:
-                    raise AppNotesError(f"notes are kept for at most {MAX_APPS} apps; remove one first")
+                    raise AppNotesError(f"最多为 {MAX_APPS} 个 App 保存备注；请先删除一个")
                 stored, notes[app] = app, []
             if line in notes[stored]:
                 # Exact text only (case counts). Two equal notes add nothing,
                 # and a list that names one note twice confuses the screen.
-                raise AppNotesError(f"{stored} already has that note")
+                raise AppNotesError(f"{stored} 已有这条备注")
             if len(notes[stored]) >= MAX_LINES:
-                raise AppNotesError(f"{stored} already has {MAX_LINES} notes; remove some first")
+                raise AppNotesError(f"{stored} 已有 {MAX_LINES} 条备注；请先删除一些")
             notes[stored].append(line)
             self._write(notes)
         return stored, notes[stored]

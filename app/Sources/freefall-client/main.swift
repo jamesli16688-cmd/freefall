@@ -49,7 +49,7 @@ struct Args {
 
     func mode(default d: InputMode = .dryRun) -> InputMode {
         guard let m = options["mode"] else { return d }
-        guard let mode = InputMode(rawValue: m) else { fail("unknown mode '\(m)' (dry-run|background|drive|guide)") }
+        guard let mode = InputMode(rawValue: m) else { fail("未知模式 '\(m)'（dry-run|background|drive|guide）") }
         return mode
     }
 
@@ -57,17 +57,17 @@ struct Args {
 }
 
 let usage = """
-usage: freefall-client <command> [options]
-  connect       stream to a brain and execute its commands
-  act           run command lines locally, no brain
-  ax            print an app's accessibility tree
-  locate        print an element's center in frame pixels
-  read          print an element's value
-  elements      print the element table the client sends; act on it by id
-  overlay-demo  show the overlay states (companion, bubble, pill, ink)
-  draw-shots    render every drawing over FixtureApp offscreen (PNG files)
-  doctor       check permissions and displays
-  update       check, download, install or roll back an update
+用法：freefall-client <命令> [选项]
+  connect       连接到核心服务并执行它的命令
+  act           在本地运行命令（无需核心服务）
+  ax            打印某个应用的辅助功能树
+  locate        以帧像素打印某个元素的中心位置
+  read          打印某个元素的值
+  elements      打印客户端发送的元素表；可按 id 对其操作
+  overlay-demo  展示浮层状态（伙伴、气泡、状态胶囊、墨迹）
+  draw-shots    在 FixtureApp 上离屏渲染每种绘图（PNG 文件）
+  doctor        检查权限和显示器
+  update        检查、下载、安装或回滚更新
 """
 
 var argv = Array(CommandLine.arguments.dropFirst())
@@ -80,10 +80,10 @@ let args = Args(argv)
 
 switch sub {
 case "ax":
-    guard let app = args.app else { fail("ax needs --app") }
+    guard let app = args.app else { fail("ax 需要 --app") }
     Probe.dump(app: app, depth: Int(args.options["depth"] ?? "12") ?? 12)
 case "locate":
-    guard let app = args.app, let id = args.options["id"] else { fail("locate needs --app and --id") }
+    guard let app = args.app, let id = args.options["id"] else { fail("locate 需要 --app 和 --id") }
     let appFrame = args.flags.contains("in-app-frame")
     if args.flags.contains("rect") {
         let r = Probe.locateRect(app: app, id: id, appFrame: appFrame)
@@ -93,31 +93,31 @@ case "locate":
         print("\(r.x) \(r.y)")
     }
 case "read":
-    guard let app = args.app, let id = args.options["id"] else { fail("read needs --app and --id") }
+    guard let app = args.app, let id = args.options["id"] else { fail("read 需要 --app 和 --id") }
     print(Probe.read(app: app, id: id))
 case "act":
-    if args.positional.isEmpty { fail("act needs at least one command line") }
+    if args.positional.isEmpty { fail("act 至少需要一条命令") }
     let mode = args.mode()
-    if mode == .drive { fail("act refuses drive mode; use the app with explicit consent") }
+    if mode == .drive { fail("act 拒绝操控模式；请在明确同意后使用应用") }
     Probe.act(lines: args.positional, mode: mode, app: args.app, preferAX: !args.flags.contains("no-ax"))
 case "hit":
     // freefall-client hit --app NAME X Y (frame pixels): what AX sees at a point.
     guard let app = args.app, args.positional.count == 2, let x = Double(args.positional[0]), let y = Double(args.positional[1]) else {
-        fail("hit needs --app NAME X Y")
+        fail("hit 需要 --app NAME X Y")
     }
     let root = AXNode.application(pid: Probe.app(app).processIdentifier)
     let g = Displays.mapping(for: Displays.main).toGlobal(x, y)
     let p = CGPoint(x: g.x, y: g.y)
-    print("global \(Probe.fmt(p))")
-    print("hit test: \(root.element(at: p)?.description ?? "nil")")
+    print("全局坐标 \(Probe.fmt(p))")
+    print("命中测试：\(root.element(at: p)?.description ?? "nil")")
     if let n = root.elementOrDeepest(at: p) {
-        print("refined:  \(n.description) actions=\(n.actions) focusSettable=\(n.isSettable(kAXFocusedAttribute))")
+        print("细化结果：\(n.description) actions=\(n.actions) focusSettable=\(n.isSettable(kAXFocusedAttribute))")
     }
 case "elements":
     // freefall-client elements --app NAME [--mode dry-run|background] ['press #2' ...]
-    guard let app = args.app else { fail("elements needs --app") }
+    guard let app = args.app else { fail("elements 需要 --app") }
     let mode = args.mode()
-    if mode == .drive { fail("elements refuses drive mode") }
+    if mode == .drive { fail("elements 拒绝操控模式") }
     Probe.elements(app: app, lines: args.positional, mode: mode)
 case "doctor":
     Doctor.run()

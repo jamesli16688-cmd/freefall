@@ -39,9 +39,9 @@ def get_decider(spec: str, config: Config | None = None) -> Decider:
     kind, rest = split_spec(spec)
     mod_name = DECIDERS.get(kind)
     if mod_name is None:
-        raise ValueError(f"unknown decider {kind!r}; known: {', '.join(sorted(DECIDERS))}")
+        raise ValueError(f"未知判定器 {kind!r}；已知：{', '.join(sorted(DECIDERS))}")
     try:
         module = importlib.import_module(f"{__name__}.{mod_name}")
     except ModuleNotFoundError as exc:
-        raise ValueError(f"decider {kind!r} is not available in this build ({exc.name})") from exc
+        raise ValueError(f"判定器 {kind!r} 在此构建中不可用（{exc.name}）") from exc
     return instantiate(module, "Decider", rest, config)

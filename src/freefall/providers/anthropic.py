@@ -51,7 +51,7 @@ class AnthropicProvider:
         max_tokens: int = 800,
     ) -> AsyncIterator[str]:
         if not self._key:
-            raise ProviderError("no Anthropic API key (set ANTHROPIC_API_KEY)")
+            raise ProviderError("没有 Anthropic API 密钥（请设置 ANTHROPIC_API_KEY）")
         self.timing = StreamTiming()
         headers = {"x-api-key": self._key, "anthropic-version": API_VERSION, "content-type": "application/json"}
         payload = build_payload(self.model, messages, images, max_tokens)
@@ -71,11 +71,11 @@ class AnthropicProvider:
             elif kind == "message_delta":
                 self.timing.output_tokens = ev.get("usage", {}).get("output_tokens")
             elif kind == "error":
-                raise ProviderError(f"Anthropic error: {ev.get('error', {}).get('type', 'unknown')}")
+                raise ProviderError(f"Anthropic 错误：{ev.get('error', {}).get('type', 'unknown')}")
             elif kind == "message_stop":
                 self.timing.mark_done()
                 return
-        raise ProviderError("Anthropic stream ended before message_stop")
+        raise ProviderError("Anthropic 流在 message_stop 前结束")
 
 
 def create(model: str, config) -> AnthropicProvider:

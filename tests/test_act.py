@@ -109,7 +109,7 @@ def test_layout_shifted_and_option_punctuation():
     assert backend.character_stroke("=") == (29, shift)
     assert backend.character_stroke("[") == (33, option)
     assert backend.character_stroke("`") == (10, option)
-    with pytest.raises(ValueError, match="unavailable key"):
+    with pytest.raises(ValueError, match="没有这个键"):
         backend.character_stroke("~")
 
     for ev in plan("press cmd+="):

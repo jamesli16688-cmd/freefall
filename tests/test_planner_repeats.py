@@ -27,7 +27,7 @@ def test_shorter_third_attempt_reports_only_the_skipped_prefix():
     brain, _, backend, _ = _live([pair, pair, "click 1 1\n"])
     result = asyncio.run(brain.run("select"))
     assert result.status == "stuck" and _clicks(backend) == 4
-    assert "third attempt" in result.error and "click 1 1" in result.error and "click 20 20" not in result.error
+    assert "第三次尝试" in result.error and "click 1 1" in result.error and "click 20 20" not in result.error
 
 
 def test_retries_with_a_changed_screen_can_make_progress():

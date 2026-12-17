@@ -250,7 +250,7 @@ class WindowsBackend:
         if e.kind in {"key_down", "key_up"}:
             vk = VK_NAMES.get(e.key or "")  # already canonicalized by the parser
             if vk is None:
-                raise ValueError(f"unavailable key on Windows: {e.key!r}")
+                raise ValueError(f"Windows 上没有这个键：{e.key!r}")
             self._dispatch(self._vk_inputs(vk, up=e.kind == "key_up"))
             return
         if e.kind == "unicode":

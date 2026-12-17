@@ -29,7 +29,7 @@ def target(cmd, frame):
     )
 
 
-CLIPBOARD_NOTICE = "I copied a picture to your clipboard. It replaced what you had copied before."
+CLIPBOARD_NOTICE = "我把一张图片复制到了你的剪贴板，替换了你之前复制的内容。"
 
 
 def crop_png(frame, a):
@@ -134,7 +134,7 @@ class WireGate(SafetyGate):
             60,
             confirm_id=key,
             cmd_id=s.cmd_id,
-            summary=what + (" (held: " + ", ".join(sorted(self.held)) + ")" if self.held else ""),
+            summary=what + ("（按住：" + ", ".join(sorted(self.held)) + "）" if self.held else ""),
             countdown_s=60,
         )
         await s.label("Working")
@@ -157,8 +157,8 @@ class DryRunOnly(ValueError):
     """A scripted (fake:) planner asked to act outside dry-run."""
 
     MESSAGE = (
-        "The Demo model is scripted and runs in dry-run only. "
-        "Switch to Dry-run, or pick a real model for Background or Drive."
+        "Demo 模型是脚本模拟的，只能在演练模式中运行。"
+        "请切换到演练模式，或为后台/操控模式选一个真实模型。"
     )
 
     def __init__(self, message: str = MESSAGE):
@@ -389,14 +389,14 @@ class SessionBrain(Brain):
             self.interrupt("command rejected")
             if error == "stale_target":
                 if not await s.ring.wait_for(lambda f: f.seq > frame.seq, 5):
-                    self.killswitch.trigger("no fresh frame")
+                    self.killswitch.trigger("没有新画面")
             elif (hint := recoverable(error, s.mode)) and self._recoveries < MAX_RECOVERIES:
                 # The client refused the line and posted nothing: tell the
                 # planner why and let it try another way on the next turn.
                 self._recoveries += 1
                 self.feedback.append(f"{cmd.raw} did not run ({error.split(':')[0]}): {hint}")
             else:
-                self.killswitch.trigger("command failed or denied")
+                self.killswitch.trigger("命令失败或被拒绝")
         elif cmd.verb == "note":
             await s.publish_tasks()
         elif cmd.verb in MUTATING:
@@ -444,7 +444,7 @@ class SessionBrain(Brain):
         commands = [parse_line(line, width=frame.width, height=frame.height, elements=table) for line in lines]
         if any(not isinstance(c, Command) or "\n" in line or "\r" in line for c, line in zip(commands, lines)):
             raise ValueError("invalid command batch")
-        self.task = "Direct commands"
+        self.task = "直接命令"
         try:
             for i, cmd in enumerate(commands, 1):
                 t = self.clock.now()

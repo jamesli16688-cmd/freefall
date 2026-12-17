@@ -245,7 +245,7 @@ def plan(intent: Intent, width: int, height: int, pointer: tuple[int, int] | Non
     needs the pointer.
     """
     if width <= 0 or height <= 0:
-        raise InstantError("no screen frame yet")
+        raise InstantError("还没有屏幕画面")
     if pointer is not None and not (0 <= pointer[0] < width and 0 <= pointer[1] < height):
         pointer = None
     x, y = pointer if pointer is not None else (width // 2, height // 2)
@@ -266,13 +266,13 @@ def plan(intent: Intent, width: int, height: int, pointer: tuple[int, int] | Non
     if k == "click":
         if pointer is None:
             raise InstantError(
-                "Point at what to click, then hold the talk keys and say “click”: "
-                "the pointer is not over the screen Freefall sees."
+                "请指向要点击的位置，然后按住说话键说“click”："
+                "指针不在 Freefall 看到的屏幕上。"
             )
         if intent.count == 2:
             return [f"double {x} {y}"]
         return [f"click {x} {y}" + (" right" if intent.button == "right" else "")]
-    raise InstantError(f"unknown instant command {k!r}")
+    raise InstantError(f"未知即时命令 {k!r}")
 
 
 def pointer_in_frame(gx: float, gy: float, frame, displays: dict) -> tuple[int, int] | None:

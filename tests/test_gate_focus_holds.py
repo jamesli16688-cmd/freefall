@@ -242,7 +242,7 @@ def test_a_refused_release_keeps_the_button_down_if_the_move_back_fails(monkeypa
     script = 'move 10 72\nhold mouse\nmove 70 74\nrelease mouse\ndone "deleted"\n'
     ran, asked, _ = run(monkeypatch, [REPORT, DELETE], script, fail_after_refusal=True)
     # The move back is sent but fails, so no release is sent over Delete.
-    assert asked == ['release mouse (button "Delete selected") (held: mouse)']
+    assert asked == ['release mouse (button "Delete selected")（按住：mouse）']
     assert ran == ["move 10 72", "hold mouse", "move 70 74", "move 10 72"]
 
 

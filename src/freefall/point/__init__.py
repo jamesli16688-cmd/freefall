@@ -37,15 +37,15 @@ class Pointer(Protocol):
 def pointer_url(spec: str, cfg: Config) -> str:
     vendor, rest = split_spec(spec)
     if vendor != "dexter":
-        raise PointerError(f"unknown pointer {spec!r} (use dexter or dexter:ws://host:port/ws)")
+        raise PointerError(f"未知指针 {spec!r}（请用 dexter 或 dexter:ws://host:port/ws）")
     url = rest or cfg.dexter_url
     if not url:
-        raise PointerError("pointer dexter needs FREEFALL_DEXTER_URL (for example ws://127.0.0.1:8770/ws)")
+        raise PointerError("pointer dexter 需要 FREEFALL_DEXTER_URL（例如 ws://127.0.0.1:8770/ws）")
     check_url(url)
     if cleartext_remote(url) and not cfg.dexter_allow_cleartext:
         raise PointerError(
-            f"{url} would send app frames to another host unencrypted. Use wss:// or an SSH tunnel to a "
-            "127.0.0.1 port, or set FREEFALL_DEXTER_ALLOW_CLEARTEXT=1 on a network you trust"
+            f"{url} 会把 App 画面不加密地发到另一台主机。请用 wss:// 或到 127.0.0.1 端口的 SSH 隧道，"
+            "或在你信任的网络上设置 FREEFALL_DEXTER_ALLOW_CLEARTEXT=1"
         )
     return url
 
@@ -57,7 +57,7 @@ def guard_for(cfg: Config) -> Callable[[bytes], None] | None:
     try:
         x0, y0, x1, y1 = (int(v) for v in cfg.pointer_guard_box.split(","))
     except ValueError as exc:
-        raise PointerError("pointer_guard_box must be x0,y0,x1,y1") from exc
+        raise PointerError("pointer_guard_box 必须是 x0,y0,x1,y1 形式") from exc
     from ..privacy import check
 
     return lambda jpeg: check(jpeg, (x0, y0, x1, y1))

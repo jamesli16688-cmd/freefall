@@ -55,7 +55,7 @@ def test_failed_decision_is_reported_without_speech_or_provider_details(tmp_path
     out = capsys.readouterr().out
     assert code == 3, out
     run.assert_not_awaited()
-    assert "voice decision failed" in out and "--decider" in out
+    assert "语音判定失败" in out and "--decider" in out
     assert "no utterance addressed" not in out and "speech-to-text failed" not in out
     assert "task:" not in out and "private-transcript" not in out and "private-provider-detail" not in out
 
@@ -66,7 +66,7 @@ def test_silence_and_background_speech_are_still_no_request(tmp_path, monkeypatc
     out = capsys.readouterr().out
     assert code == 1, out
     run.assert_not_awaited()
-    assert "no utterance addressed" in out and "voice decision failed" not in out
+    assert "没有对 agent 说的话" in out and "voice decision failed" not in out
 
 
 def test_later_addressed_speech_can_still_start_a_task(tmp_path, monkeypatch, capsys):

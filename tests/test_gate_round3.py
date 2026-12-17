@@ -141,7 +141,7 @@ def test_a_fresh_report_of_delete_beats_focus_planned_in_an_earlier_turn(monkeyp
 def test_release_all_over_delete_asks_and_lets_go_where_pressed(monkeypatch):
     script = 'move 10 72\nhold mouse\nmove 70 74\nrelease all\ndone "deleted"\n'
     ran, asked = run(monkeypatch, [REPORT, DELETE], [script])
-    assert asked == ['release all (button "Delete selected") (held: mouse)']
+    assert asked == ['release all (button "Delete selected")（按住：mouse）']
     assert ran == ["move 10 72", "hold mouse", "move 70 74", "move 10 72", "release all"]
 
 
@@ -188,7 +188,7 @@ def test_a_tab_inside_typed_text_then_a_space_asks():
 def test_every_line_break_in_typed_text_asks(brk):
     cmd = Command("type", {"text": f"hi{brk}"}, 'type "hi"', 0)
     v = asyncio.run(SafetyGate(FakeDecider({"risk": 0}), platform="macos").check(cmd))
-    assert v.action == "confirm" and v.reason == "multiline text presses Return", repr(brk)
+    assert v.action == "confirm" and v.reason == "多行文本会按下回车", repr(brk)
 
 
 # ------------------------------------------------ F6: typing under held modifiers

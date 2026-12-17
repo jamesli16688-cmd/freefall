@@ -223,7 +223,7 @@ def test_local_stt_url_must_be_loopback():
     cfg.base_urls["whisper-local"] = "http://192.168.1.20:8178/v1"
     with pytest.raises(LocalURLError):
         make_stt(cfg.stt, cfg)  # refused before any audio exists
-    assert any("refused" in n for n in serve_notes(cfg))
+    assert any("被拒绝" in n for n in serve_notes(cfg))
 
 
 def test_cleartext_override_never_lets_local_stt_leave_the_mac(monkeypatch):
@@ -232,10 +232,10 @@ def test_cleartext_override_never_lets_local_stt_leave_the_mac(monkeypatch):
     monkeypatch.setenv("FREEFALL_ALLOW_CLEARTEXT_BASE_URL", "1")
     monkeypatch.setenv("FREEFALL_WHISPER_LOCAL_BASE_URL", "http://192.168.1.20:8178/v1")
     cfg = Config(stt="whisper-local")
-    with pytest.raises(LocalURLError, match="must listen on 127.0.0.1"):
+    with pytest.raises(LocalURLError, match="必须监听 127.0.0.1"):
         make_stt(cfg.stt, cfg)
     line, fix = voice_check(cfg)
-    assert line.endswith("language auto") and "REFUSED" in line and "not on this Mac" in fix
+    assert line.endswith("语言自动") and "已拒绝" in line and "不在这台 Mac 上" in fix
 
 
 def test_run_with_a_remote_local_stt_url_exits_with_a_plain_message(tmp_path, monkeypatch):
@@ -245,7 +245,7 @@ def test_run_with_a_remote_local_stt_url_exits_with_a_plain_message(tmp_path, mo
     conf.write_text(f'data_dir = "{tmp_path.as_posix()}"\nruns_dir = "{(tmp_path / "runs").as_posix()}"\n')
     wav = tmp_path / "x.wav"
     write_wav(wav, b"\0\0" * 1600, 16000)
-    with pytest.raises(SystemExit, match="must listen on 127.0.0.1"):
+    with pytest.raises(SystemExit, match="必须监听 127.0.0.1"):
         main(
             [
                 "run",
@@ -298,7 +298,7 @@ def test_local_transcription_refuses_redirects(offline, monkeypatch):
     monkeypatch.setenv("FREEFALL_WHISPER_LOCAL_BASE_URL", bounce.url)
     try:
         cfg = Config(stt="whisper-local")
-        with pytest.raises(RuntimeError, match="redirect"):
+        with pytest.raises(RuntimeError, match="重定向"):
             asyncio.run(make_stt(cfg.stt, cfg).transcribe(b"\0\0" * 1600, 16000))
         assert len(bounce.posts()) == 1 and target.posts() == []  # never followed
     finally:
@@ -312,7 +312,7 @@ def test_local_transcription_says_what_to_do_when_no_server_runs(offline, monkey
         port = s.getsockname()[1]  # closed again: nothing listens there
     monkeypatch.setenv("FREEFALL_WHISPER_LOCAL_BASE_URL", f"http://127.0.0.1:{port}/v1")
     cfg = Config(stt="whisper-local")
-    with pytest.raises(RuntimeError, match="no local speech-to-text server answers"):
+    with pytest.raises(RuntimeError, match="没有本地语音转文字服务器响应"):
         asyncio.run(make_stt(cfg.stt, cfg).transcribe(b"\0\0" * 1600, 16000))
 
 
@@ -354,18 +354,18 @@ def test_gemini_transcription_names_the_language_in_its_prompt():
 def test_doctor_says_whether_the_local_server_answers(offline, whisper):
     cfg = Config(stt="whisper-local", stt_language="es")
     line, fix = voice_check(cfg)
-    assert "audio stays on this Mac" in line and f"answers at {whisper.url}" in line and "Spanish" in line
+    assert "音频留在这台 Mac 上" in line and f"在 {whisper.url} 有响应" in line and "Spanish" in line
     assert fix is None
     assert [r["path"] for r in whisper.requests] == ["/v1/models"]  # a GET, no audio sent
 
     async def down(_url):
-        return "not running (http://127.0.0.1:8178/v1)"
+        return "未运行（http://127.0.0.1:8178/v1）"
 
     line, fix = voice_check(cfg, probe=down)
-    assert "not running" in line and "whisper-server --host 127.0.0.1" in fix
+    assert "未运行" in line and "whisper-server --host 127.0.0.1" in fix
     line, fix = voice_check(Config(stt="openai:gpt-4o-mini-transcribe"))
-    assert "sent to https://api.openai.com/v1" in line
-    assert asyncio.run(probe_local("http://10.0.0.1:8178/v1")).startswith("REFUSED")
+    assert "音频发送到 https://api.openai.com/v1" in line
+    assert asyncio.run(probe_local("http://10.0.0.1:8178/v1")).startswith("已拒绝")
 
 
 def test_doctor_prints_the_voice_line(offline, whisper, capsys, monkeypatch):
@@ -376,7 +376,7 @@ def test_doctor_prints_the_voice_line(offline, whisper, capsys, monkeypatch):
     monkeypatch.setattr(cli, "_port_open", lambda *a: False)
     assert main(["doctor", "--stt", "whisper-local", "--stt-language", "es"]) == 0
     out = capsys.readouterr().out
-    assert "Voice (speech-to-text): whisper-local, audio stays on this Mac: answers at" in out
+    assert "语音（语音转文字）：whisper-local，音频留在这台 Mac 上：在" in out
 
 
 # ------------------------------------------------- multilingual local checks
@@ -467,7 +467,7 @@ def test_voice_file_with_whisper_local_runs_offline(offline, whisper, tmp_path, 
     )
     out = capsys.readouterr().out
     assert code == 0, out
-    assert "-> whisper-local:whisper-1" in out and "task: Open a new tab." in out and "press cmd+t" in out
+    assert "-> whisper-local:whisper-1" in out and "任务：Open a new tab." in out and "press cmd+t" in out
     posts = whisper.posts()
     assert posts and all(p["fields"]["language"] == "en" and p["audio"]["rate"] == 16000 for p in posts)
     assert offline == []
@@ -552,7 +552,7 @@ def test_live_mode_is_refused_while_voice_stays_on_the_mac():
 
     async def run():
         s = Session(Config(stt="whisper-local", live_provider="gemini-live:gemini-4-live"), ws=WS())
-        with pytest.raises(ValueError, match="voice stays on this Mac"):
+        with pytest.raises(ValueError, match="语音留在这台 Mac 上"):
             await s.live_start()
         assert s.live is None
         return WS.sent
@@ -580,7 +580,7 @@ def test_instant_commands_never_open_live_while_voice_stays_local():
         assert task and s.job is not None
         await s.job  # no frame here, so it stops with a plain error; it never reaches a model
         assert s.live is None
-        with pytest.raises(ValueError, match="voice stays on this Mac"):
+        with pytest.raises(ValueError, match="语音留在这台 Mac 上"):
             await s.receive(json.dumps({"type": "live.start", "data": {}}))
         assert s.live is None
         return WS.sent

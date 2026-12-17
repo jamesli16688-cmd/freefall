@@ -74,7 +74,7 @@ async def streamed(g, lines):
 def asks_last(verdicts):
     *before, last = verdicts
     assert all(v.action == "allow" for v in before), [(v.action, v.reason) for v in before]
-    assert last.action == "deny" and last.reason.startswith("deletes:") and "not confirmed" in last.reason, (
+    assert last.action == "deny" and last.reason.startswith("删除：") and "未确认" in last.reason, (
         last.action,
         last.reason,
     )
@@ -106,7 +106,7 @@ def test_holding_a_key_that_is_not_a_modifier_gets_a_risk_check():
         return decider.calls, held
 
     calls, held = asyncio.run(go())
-    assert calls and held.action == "deny" and "not confirmed" in held.reason
+    assert calls and held.action == "deny" and "未确认" in held.reason
 
 
 # ------------------------------------------------ the client's held keys (WireGate)
@@ -151,7 +151,7 @@ def test_a_key_the_client_reports_held_counts_for_the_gate(monkeypatch, platform
     # Platform's desync: a reconnect with the modifier still down.
     as_brain_host(monkeypatch, platform)
     verdicts, asked = wire_check(reported, ["press delete"], platform=platform)
-    assert verdicts[0].action == "deny" and verdicts[0].reason.startswith("deletes:")
+    assert verdicts[0].action == "deny" and verdicts[0].reason.startswith("删除：")
     assert asked and asked[0][0] == "press delete"
 
 
@@ -201,13 +201,13 @@ def test_a_declined_hold_is_not_held(monkeypatch, platform, modifier):
 
 @pytest.mark.parametrize(
     "platform, modifier, named",
-    [("macos", "cmd", "deletes: cmd+delete"), ("windows", "shift", "deletes: forwarddelete+shift")],
+    [("macos", "cmd", "删除：cmd+delete"), ("windows", "shift", "删除：forwarddelete+shift")],
 )
 def test_confirmations_off_allows_and_names_the_shortcut(monkeypatch, platform, modifier, named):
     as_brain_host(monkeypatch, platform)
     verdicts = asyncio.run(in_order(gate(platform, confirmations=False), [f"hold {modifier}", "press delete"]))
     assert verdicts[-1].action == "allow"
-    assert verdicts[-1].reason == f"{named} (confirmations off)"
+    assert verdicts[-1].reason == f"{named}（确认已关闭）"
 
 
 @pytest.mark.parametrize("lines", [["hold cmd", "press q"], ["hold shift", "press delete"], ["hold cmd", "hold up"]])

@@ -108,7 +108,7 @@ PARSERS: dict[str, Callable[[dict[str, Any]], Model | None]] = {"openrouter": _o
 def parse(vendor: str, body: Any) -> list[Model]:
     data = body.get("data") if isinstance(body, dict) else None
     if not isinstance(data, list):
-        raise CatalogError(f"{vendor} catalog: no model list in the answer")
+        raise CatalogError(f"{vendor} 目录：响应中没有模型列表")
     out = []
     for entry in data:
         if not isinstance(entry, dict) or not entry.get("id"):
@@ -135,7 +135,7 @@ def tested_ids(vendor: str, path: Path | None = None) -> set[str]:
 # -------------------------------------------------------------------- fetch
 def catalog_url(vendor: str, cfg: Config) -> str:
     if vendor not in CATALOG_VENDORS:
-        raise CatalogError(f"no public catalog for {vendor!r}; pick one of: {', '.join(CATALOG_VENDORS)}")
+        raise CatalogError(f"{vendor!r} 没有公开目录；请选择其一：{', '.join(CATALOG_VENDORS)}")
     return f"{cfg.base_url(vendor)}/models"
 
 
@@ -152,13 +152,13 @@ def fetch(url: str, transport: httpx.BaseTransport | None = None) -> Any:
     ) as c:
         resp = c.get(url)
         if resp.status_code >= 400:
-            raise CatalogError(f"HTTP {resp.status_code} from {httpx.URL(url).host}")
+            raise CatalogError(f"来自 {httpx.URL(url).host} 的 HTTP {resp.status_code}")
         if len(resp.content) > MAX_BYTES:
-            raise CatalogError(f"catalog from {httpx.URL(url).host} is larger than {MAX_BYTES // 2**20} MB")
+            raise CatalogError(f"来自 {httpx.URL(url).host} 的目录大于 {MAX_BYTES // 2**20} MB")
         try:
             return resp.json()
         except ValueError:
-            raise CatalogError(f"catalog from {httpx.URL(url).host} is not JSON") from None
+            raise CatalogError(f"来自 {httpx.URL(url).host} 的目录不是 JSON") from None
 
 
 def cache_path(cfg: Config, vendor: str) -> Path:
@@ -226,15 +226,15 @@ def load(
             reason = str(exc) if isinstance(exc, CatalogError) else type(exc).__name__
             if not cached:
                 raise CatalogError(
-                    f"could not fetch the {vendor} catalog ({reason}) and there is no cached copy"
+                    f"无法抓取 {vendor} 目录（{reason}），且没有缓存副本"
                 ) from None
-            cat = Catalog(vendor, cached[1], cached[0], f"stale cache (network failed: {reason})")
+            cat = Catalog(vendor, cached[1], cached[0], f"旧缓存（网络失败：{reason}）")
         else:
             cat = Catalog(vendor, models, t, "network")
             try:
                 _write_cache(path, t, models)
             except OSError:
-                cat.source = "network (cache write failed)"
+                cat.source = "网络（缓存写入失败）"
     tested = tested_ids(vendor, tested_path)
     for m in cat.models:
         m.tested = m.id in tested

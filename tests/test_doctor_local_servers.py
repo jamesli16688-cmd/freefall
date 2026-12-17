@@ -22,9 +22,9 @@ def test_local_servers_requires_200_openai_json_and_skips_loopback_proxy(monkeyp
 
     cfg = Config()
     status = dict(asyncio.run(_local_servers(cfg, transport=httpx.MockTransport(handler))))
-    assert status["ollama"] == f"reachable at {cfg.base_url('ollama')} (1 models)"
+    assert status["ollama"] == f"可连接 {cfg.base_url('ollama')}（1 个模型）"
     assert status["lmstudio"] == f"HTTP 403 ({cfg.base_url('lmstudio')})"
-    assert status["vllm"] == f"unexpected response ({cfg.base_url('vllm')})"
+    assert status["vllm"] == f"响应不符合预期（{cfg.base_url('vllm')}）"
 
 
 def test_local_servers_loopback_does_not_hit_proxy(monkeypatch):

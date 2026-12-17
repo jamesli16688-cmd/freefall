@@ -26,7 +26,7 @@ def test_replay_selects_latest_app_session_by_modification_time(tmp_path, capsys
 def test_replay_ignores_directories_with_jsonl_suffix(tmp_path, capsys):
     (tmp_path / "archive.jsonl").mkdir()
     assert main(["replay", str(tmp_path)]) == 1
-    assert "no runs" in capsys.readouterr().out
+    assert "没有运行记录" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(
@@ -61,4 +61,4 @@ def test_replay_error_with_unencodable_path(tmp_path):
     with TextIOWrapper(buf, encoding="cp1252", write_through=True) as err, redirect_stderr(err):
         assert main(["replay", str(path)]) == 1
         message = buf.getvalue().decode("cp1252")
-    assert r"\u4f60\u597d.jsonl" in message and "line 1" in message
+    assert r"\u4f60\u597d.jsonl" in message and "第 1 行" in message

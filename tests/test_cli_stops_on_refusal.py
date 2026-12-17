@@ -75,7 +75,7 @@ def test_a_declined_release_still_lets_go_where_the_mouse_went_down_before_the_r
     brain.gate.confirm = decline
     result = asyncio.run(brain.run("drag"))
     lines = [t.command for t in result.timings]
-    assert result.status == "stopped" and result.summary == "release denied", result.summary
+    assert result.status == "stopped" and result.summary == "release 被拒绝", result.summary
     # The refused release moved back to the press point and let go there.
     assert lines[-2:] == ["move 10 72  [release where pressed]", "release mouse  [release where pressed]"], lines
     kinds = [e.kind for e in backend.posted]
@@ -123,7 +123,7 @@ def test_a_declined_line_mid_drag_stops_the_run_and_lets_go_where_the_mouse_went
     brain.gate.live = True
     brain.gate.confirm = decline
     result = asyncio.run(brain.run("drag"))
-    assert result.status == "stopped" and result.summary == "press denied"
+    assert result.status == "stopped" and result.summary == "press 被拒绝"
     lets_go_where_it_went_down(backend.posted)
 
 

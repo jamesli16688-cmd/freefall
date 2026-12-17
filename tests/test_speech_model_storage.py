@@ -24,7 +24,7 @@ def test_install_reports_unusable_model_folder(folder, capsys):
     folder.parent.write_bytes(b"occupied")
     assert main(["speech-model", "install", SPEC]) == 1
     out = capsys.readouterr().out
-    assert out.startswith("error Cannot create") and "ready" not in out.splitlines()
+    assert out.startswith("error 无法创建") and "ready" not in out.splitlines()
     assert folder.parent.read_bytes() == b"occupied"
 
 
@@ -35,7 +35,7 @@ def test_install_reports_failed_partial_file_cleanup(folder, monkeypatch, capsys
     monkeypatch.setattr(local_speech, "other_copies", lambda: [])
     monkeypatch.setattr(local_speech.httpx.Client, "stream", lambda *a, **kw: denied())
     assert main(["speech-model", "install", SPEC]) == 1
-    assert capsys.readouterr().out.startswith("error Cannot save")
+    assert capsys.readouterr().out.startswith("error 无法保存")
 
 
 def denied():
@@ -48,7 +48,7 @@ def test_remove_does_not_claim_success_if_files_remain(folder, monkeypatch, caps
     monkeypatch.setattr(local_speech.os, "unlink", lambda *a, **kw: denied())
     assert main(["speech-model", "remove", SPEC]) == 1
     out = capsys.readouterr().out
-    assert out.startswith("error Cannot remove") and "missing" not in out.splitlines()
+    assert out.startswith("error 无法删除") and "missing" not in out.splitlines()
     assert (folder / "model.bin").is_file()
 
 
@@ -59,7 +59,7 @@ def test_locked_file_can_be_removed_after_the_reader_closes(folder, capsys):
     model.write_bytes(b"model")
     with model.open("rb"):
         assert main(["speech-model", "remove", SPEC]) == 1
-        assert capsys.readouterr().out.startswith("error Cannot remove")
+        assert capsys.readouterr().out.startswith("error 无法删除")
         assert model.is_file()
     assert main(["speech-model", "remove", SPEC]) == 0
     assert capsys.readouterr().out == "missing\n"

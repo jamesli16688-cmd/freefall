@@ -25,7 +25,7 @@ class LocalHTTP(FastMCP):
     def streamable_http_app(self):
         token = os.environ.get("FREEFALL_MCP_TOKEN", "")
         if len(token) < 32 or not token.isascii() or not token.isprintable() or " " in token:
-            raise ValueError("Set FREEFALL_MCP_TOKEN to a random token (32+ printable ASCII characters, no spaces)")
+            raise ValueError("请把 FREEFALL_MCP_TOKEN 设为随机令牌（32 个以上可打印 ASCII 字符，无空格）")
         expected = ("Bearer " + token).encode()
         app = super().streamable_http_app()
 
@@ -198,7 +198,7 @@ def run(http):
         return build().run()
     host, port = http.rsplit(":", 1)
     if host != "127.0.0.1":
-        raise ValueError("MCP HTTP requires 127.0.0.1")
+        raise ValueError("MCP HTTP 需要 127.0.0.1")
 
     async def serve_http():
         # A shared local brain must survive individual stateless HTTP requests.

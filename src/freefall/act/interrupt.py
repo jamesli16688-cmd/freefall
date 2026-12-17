@@ -62,7 +62,7 @@ class UserInputMonitor:
 
                 run_hook(self)
             except Exception as exc:
-                self.error = f"Windows input monitor failed: {exc}"
+                self.error = f"Windows 输入监控失败：{exc}"
                 if self._ready.is_set():
                     self.killswitch.trigger(self.error)
                 self._ready.set()
@@ -73,7 +73,7 @@ class UserInputMonitor:
         try:
             import Quartz as Q
         except Exception as exc:
-            self.error = f"pyobjc Quartz unavailable: {exc}"
+            self.error = f"pyobjc Quartz 不可用：{exc}"
             self._ready.set()
             return
         kinds = {
@@ -111,7 +111,7 @@ class UserInputMonitor:
             Q.kCGSessionEventTap, Q.kCGHeadInsertEventTap, Q.kCGEventTapOptionListenOnly, mask, callback, None
         )
         if tap is None:
-            self.error = "could not create event tap (grant Input Monitoring to your terminal app)"
+            self.error = "无法创建事件监听（请给你的终端 App 授予输入监控权限）"
             self._ready.set()
             return
         holder["tap"] = tap
@@ -126,7 +126,7 @@ class UserInputMonitor:
         self._thread = threading.Thread(target=self._run, name="freefall-input-tap", daemon=True)
         self._thread.start()
         if not self._ready.wait(2.0):
-            self.error = "input monitor startup timed out"
+            self.error = "输入监控启动超时"
         return self
 
     def stop(self) -> None:

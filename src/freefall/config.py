@@ -145,16 +145,16 @@ def check_base_url(vendor: str, url: str) -> None:
         host = parts.hostname
         _ = parts.port  # raises on a malformed port
     except ValueError:
-        raise ValueError(f"base URL for {vendor!r} is not a valid URL") from None
+        raise ValueError(f"{vendor!r} 的 base URL 不是有效 URL") from None
     if parts.username is not None or parts.password is not None or "@" in parts.netloc:
-        raise ValueError(f"base URL for {vendor!r} must not contain credentials")
+        raise ValueError(f"{vendor!r} 的 base URL 不得包含凭据")
     if parts.scheme not in ("http", "https") or not host:
-        raise ValueError(f"base URL for {vendor!r} must be an http:// or https:// URL")
+        raise ValueError(f"{vendor!r} 的 base URL 必须是 http:// 或 https:// URL")
     cleartext_ok = os.environ.get("FREEFALL_ALLOW_CLEARTEXT_BASE_URL") == "1"
     if parts.scheme == "http" and not _is_loopback(host) and not cleartext_ok:
         raise ValueError(
-            f"base URL for {vendor!r} uses cleartext http:// to {host!r}, which would send keys and screenshots "
-            "unencrypted; use https://, an SSH tunnel to a local port, or set FREEFALL_ALLOW_CLEARTEXT_BASE_URL=1"
+            f"{vendor!r} 的 base URL 用明文 http:// 连到 {host!r}，会不加密地发送密钥和截图；"
+            "请用 https://、到本地端口的 SSH 隧道，或设置 FREEFALL_ALLOW_CLEARTEXT_BASE_URL=1"
         )
 
 
@@ -306,39 +306,39 @@ def _checked(key: str, current: Any, value: Any) -> Any:
     fps = 4, not 4.0.
     """
     if isinstance(current, bool):
-        expected, ok = "a boolean", isinstance(value, bool)
+        expected, ok = "布尔值", isinstance(value, bool)
     elif isinstance(current, int):
-        expected, ok = "an integer", isinstance(value, int) and not isinstance(value, bool)
+        expected, ok = "整数", isinstance(value, int) and not isinstance(value, bool)
     elif isinstance(current, float):
-        expected, ok = "a number", isinstance(value, (int, float)) and not isinstance(value, bool)
+        expected, ok = "数字", isinstance(value, (int, float)) and not isinstance(value, bool)
         if ok:
             value = float(value)
     elif isinstance(current, str):
-        expected, ok = "a string", isinstance(value, str)
+        expected, ok = "字符串", isinstance(value, str)
     elif isinstance(current, list):
         expected, ok = (
-            "a list of strings",
+            "字符串列表",
             isinstance(value, list) and all(isinstance(item, str) for item in value),
         )
     elif isinstance(current, dict):
-        expected, ok = "a table", isinstance(value, dict)
+        expected, ok = "表", isinstance(value, dict)
     else:
         return value
     if not ok:
-        raise ValueError(f"config {key!r} must be {expected}, got {value!r}")
+        raise ValueError(f"配置 {key!r} 必须是{expected}，收到的是 {value!r}")
     return value
 
 
 def _checked_ollama(value: Any) -> dict[str, Any]:
     """[ollama] table: think = true | false | ["model", ...]."""
     if not isinstance(value, dict):
-        raise ValueError(f"config 'ollama' must be a table, got {value!r}")
+        raise ValueError(f"配置 'ollama' 必须是表，收到的是 {value!r}")
     think = value.get("think", False)
     if not (isinstance(think, bool) or (isinstance(think, list) and all(isinstance(m, str) for m in think))):
-        raise ValueError(f"config 'ollama.think' must be true, false or a list of model names, got {think!r}")
+        raise ValueError(f"配置 'ollama.think' 必须是 true、false 或模型名列表，收到的是 {think!r}")
     unknown = sorted(set(value) - {"think"})
     if unknown:
-        raise ValueError(f"config 'ollama' has unknown keys: {', '.join(unknown)}")
+        raise ValueError(f"配置 'ollama' 有未知键：{', '.join(unknown)}")
     return dict(value)
 
 
@@ -378,8 +378,8 @@ def _untrusted(data: dict[str, Any]) -> dict[str, Any]:
     dropped = [k for k in data if str(k).replace("-", "_") in CWD_CONFIG_UNTRUSTED]
     if dropped:
         print(
-            f"warning: ignoring {', '.join(dropped)} from ./freefall.toml (a working-directory "
-            "config may not change keys, endpoints or safety checks; use the user config or --config)",
+            f"warning: 忽略 ./freefall.toml 中的 {', '.join(dropped)}（工作目录"
+            "配置不得更改密钥、端点或安全检查；请用用户配置或 --config）",
             file=sys.stderr,
             flush=True,
         )
@@ -414,7 +414,7 @@ def load_config(path: str | Path | None = None, overrides: dict[str, Any] | None
             _apply(cfg, data)
         except (OSError, ValueError) as exc:
             detail = exc.strerror if isinstance(exc, OSError) else str(exc)
-            raise ConfigError(f"cannot read config {p}: {detail}") from exc
+            raise ConfigError(f"无法读取配置 {p}：{detail}") from exc
     for f in fields(cfg):
         raw = os.environ.get(f"FREEFALL_{f.name.upper()}")
         if raw is not None and not isinstance(getattr(cfg, f.name), dict):

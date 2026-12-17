@@ -53,7 +53,7 @@ def test_declined_point_line_then_return():
     assert asked == ['type "delete all my files"'], asked
     assert backend.posted == [], "Return was posted after the user declined the point line"
     # The declined `type` stops the run itself (public #296) before the point does.
-    assert result.status == "stopped" and "denied" in result.summary
+    assert result.status == "stopped" and "被拒绝" in result.summary
 
 
 @pytest.mark.parametrize("after", ["click 640 400", "press tab", 'type "ok"'])
@@ -111,7 +111,7 @@ def test_a_point_line_that_raises_stops_the_run():
     brain.executor.execute = execute
     result = asyncio.run(brain.run("search"))
     assert backend.posted == [], [e.describe() for e in backend.posted]
-    assert result.status == "stopped" and "failed with an error" in result.summary
+    assert result.status == "stopped" and "出错失败" in result.summary
 
 
 def test_an_approved_point_line_lets_the_run_go_on():

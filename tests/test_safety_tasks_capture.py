@@ -31,7 +31,7 @@ def test_deny_sees_through_shell_obfuscation_and_multiline_asks():
         assert run(SafetyGate(d, platform="macos").check(parse_line(line))).action == "deny", line
     assert d.calls == []
     v = run(SafetyGate(FakeDecider({"risk": 0}), platform="macos").check(parse_line(r'type "ls\nrm x"')))
-    assert v.action == "confirm" and "multiline" in v.reason
+    assert v.action == "confirm" and "多行" in v.reason
     assert (
         run(SafetyGate(FakeDecider({"risk": 0}), platform="macos").check(parse_line('type "hello"'))).action == "allow"
     )
@@ -98,7 +98,7 @@ def test_only_irreversible_actions_ask():
 def test_confirmations_off_never_asks_but_deny_rules_hold():
     gate = SafetyGate(FakeDecider({"risk": 4}), live=True, confirmations=False, platform="macos")
     v = run(gate.check(parse_line("click 10 10")))
-    assert v.action == "allow" and "confirmations off" in v.reason and v.risk == 1.0
+    assert v.action == "allow" and "确认已关闭" in v.reason and v.risk == 1.0
     assert run(gate.check(parse_line("press cmd+delete"))).action == "allow"
     assert run(gate.check(parse_line('type "sudo rm -rf /"'))).action == "deny"
 

@@ -50,7 +50,7 @@ class Telemetry:
 
 class RunRecordError(ValueError):
     def __init__(self, line: int, message: str, *, unterminated: bool = False) -> None:
-        super().__init__(f"line {line}: {message}")
+        super().__init__(f"第 {line} 行：{message}")
         self.unterminated = unterminated
 
 
@@ -71,15 +71,15 @@ def iter_run(path: str | Path) -> Iterator[dict[str, Any]]:
             except UnicodeDecodeError as exc:
                 raise RunRecordError(
                     lineno,
-                    "invalid UTF-8",
+                    "UTF-8 无效",
                     unterminated=unterminated and exc.reason == "unexpected end of data",
                 ) from None
             try:
                 record = json.loads(line)
             except json.JSONDecodeError:
-                raise RunRecordError(lineno, "invalid JSON record", unterminated=unterminated) from None
+                raise RunRecordError(lineno, "JSON 记录无效", unterminated=unterminated) from None
             if not isinstance(record, dict) or not isinstance(record.get("type"), str):
-                raise RunRecordError(lineno, "expected an event object with a string type")
+                raise RunRecordError(lineno, "应为带字符串 type 的事件对象")
             yield record
 
 

@@ -99,7 +99,7 @@ import Testing
             Issue.record("expected a failure")
             return
         }
-        #expect(why.contains("brain.log") || why.hasPrefix("The brain stopped"))
+        #expect(why.contains("brain.log") || why.hasPrefix("核心服务已停止"))
         #expect(!b.running)
     }
 
@@ -146,7 +146,7 @@ import Testing
         let pid = try #require(b.process?.processIdentifier)
         // The brain found the key in its environment and says so by name.
         let log = b.logTail()
-        #expect(log.contains("uses OPENROUTER_API_KEY, from Freefall.app (Keychain)"), "log: \(log)")
+        #expect(log.contains("使用 OPENROUTER_API_KEY，来自 Freefall.app（钥匙串）"), "log: \(log)")
         // Never in the log, never in ps-visible arguments.
         #expect(!log.contains(Self.syntheticKey))
         let argv = arguments(of: pid)
@@ -191,7 +191,7 @@ import Testing
         let argv = arguments(of: first)
         #expect(Array(argv.suffix(4)) == ["--stt", "whisper-local", "--stt-language", "es"], "argv: \(argv)")
         let log = b.logTail()
-        #expect(log.contains("audio stays on this Mac") && log.contains("Spanish"), "log: \(log)")
+        #expect(log.contains("音频留在这台 Mac 上") && log.contains("Spanish"), "log: \(log)")
         #expect(go(BrainLaunch.Voice(local: true, language: "es")) == .started)
         #expect(b.process?.processIdentifier == first, "same settings, same brain")
         #expect(go(BrainLaunch.Voice(local: false, language: "es")) == .started)

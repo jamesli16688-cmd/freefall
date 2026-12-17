@@ -76,7 +76,7 @@ def test_a_503_is_a_transcription_failure_not_silence(tmp_path, monkeypatch, cap
         code = run(tmp_path, monkeypatch, silence(0.3) + tone(1.0) + silence(0.8))
     out = capsys.readouterr().out
     assert code == 3, out
-    assert "speech-to-text failed: openai-compatible:whisper-1 could not transcribe 1 utterance (HTTP 503)" in out
+    assert "语音转文字失败：openai-compatible:whisper-1 无法转写 1 段语音（HTTP 503）" in out
     assert "no utterance addressed" not in out and "task:" not in out
     assert "exploded" not in out and "sk-not" not in out, "never the provider's response text"
 
@@ -88,7 +88,7 @@ def test_no_server_is_a_transcription_failure(tmp_path, monkeypatch, capsys):
     code = run(tmp_path, monkeypatch, silence(0.3) + tone(1.0) + silence(0.8), f"http://127.0.0.1:{port}/v1")
     out = capsys.readouterr().out
     assert code == 3, out
-    assert "speech-to-text failed:" in out and "(no server answered)" in out
+    assert "语音转文字失败：" in out and "（没有服务器响应）" in out
 
 
 def test_a_silent_wav_is_still_no_utterance(tmp_path, monkeypatch, capsys):
@@ -97,7 +97,7 @@ def test_a_silent_wav_is_still_no_utterance(tmp_path, monkeypatch, capsys):
         code = run(tmp_path, monkeypatch, silence(2.0))
     out = capsys.readouterr().out
     assert code == 1, out
-    assert "no utterance addressed to the agent; nothing to do" in out
+    assert "没有对 agent 说的话；无事可做" in out
     assert "speech-to-text failed" not in out and calls == [], "no speech, no transcription request"
 
 
@@ -106,7 +106,7 @@ def test_a_200_transcript_runs_the_task(tmp_path, monkeypatch, capsys):
         code = run(tmp_path, monkeypatch, silence(0.3) + tone(1.0) + silence(0.8))
     out = capsys.readouterr().out
     assert code == 0, out
-    assert "task: Open a new tab." in out and "speech-to-text failed" not in out
+    assert "任务：Open a new tab." in out and "speech-to-text failed" not in out
 
 
 @pytest.mark.parametrize(
@@ -114,10 +114,10 @@ def test_a_200_transcript_runs_the_task(tmp_path, monkeypatch, capsys):
     [
         (RuntimeError("STT HTTP 503: upstream exploded"), "HTTP 503"),
         (RuntimeError("local STT HTTP 401: denied"), "HTTP 401"),
-        (httpx.ConnectError("refused"), "no server answered"),
-        (httpx.ReadTimeout("slow"), "timed out"),
-        (httpx.RemoteProtocolError("bad"), "network error"),
-        (RuntimeError("no API key for STT openai:gpt-4o-mini-transcribe"), "no API key"),
+        (httpx.ConnectError("refused"), "没有服务器响应"),
+        (httpx.ReadTimeout("slow"), "超时"),
+        (httpx.RemoteProtocolError("bad"), "网络错误"),
+        (RuntimeError("语音转文字 openai:gpt-4o-mini-transcribe 没有 API 密钥"), "没有 API 密钥"),
         (ValueError("anything else, with details"), "ValueError"),
     ],
 )

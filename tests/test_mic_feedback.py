@@ -43,7 +43,7 @@ def test_mic_reports_failure_before_retry_and_keeps_listening(monkeypatch, trans
                 for _ in range(3):
                     yield b"\x00\x20" * 4800, 16_000
                     yield bytes(16000), 16_000
-                    snapshots.append([line for line in log if "failed" in line])
+                    snapshots.append([line for line in log if "失败" in line])
                 await asyncio.Future()  # No end of file to trigger a diagnostic.
             finally:
                 closed.set()
@@ -63,7 +63,7 @@ def test_mic_reports_failure_before_retry_and_keeps_listening(monkeypatch, trans
             assert first == second[:1]  # Warn before the next utterance arrives.
             assert len(second) == len(warnings)
             for flag, line in zip(warnings, second):
-                assert flag in line and "still listening" in line.lower()
+                assert flag in line and "仍在聆听" in line
                 if flag == "--stt":
                     assert "HTTP 503" in line
         finally:

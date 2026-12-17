@@ -153,7 +153,7 @@ def test_done_with_low_step_done_is_unverified_in_dry_run():
     brain, provider, backend, _ = make(['done "searched"\n'], decider=FakeDecider({"risk": 0, "step_done": 0.0}))
     result = asyncio.run(brain.run("t"))
     assert result.status == "unverified" and result.verified_p == 0.0
-    assert "step_done p=0.00" in result.error and "dry-run" in result.error
+    assert "step_done p=0.00" in result.error and "演练" in result.error
     assert len(provider.calls) == 1
 
 
@@ -229,7 +229,7 @@ def test_done_with_low_step_done_keeps_going_in_live_mode():
     result = asyncio.run(brain.run("t"))
     assert len(provider.calls) == 2
     assert "not done yet" in provider.calls[1]["messages"][1].content
-    assert result.status == "unverified" and "no turns left" in result.error
+    assert result.status == "unverified" and "没有剩余轮次" in result.error
 
 
 def test_step_done_timeout_does_not_report_success_or_repeat_an_action():

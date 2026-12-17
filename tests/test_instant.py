@@ -370,7 +370,7 @@ def test_instant_runs_through_gate_and_mode(monkeypatch):
             await send(ws, "input.text.append", text='type "sudo rm -rf ~"')
             assert (await until(ws, "computer.safety.finished"))["outcome"] == "block"
             err = await until(ws, "error", code="instant")
-            assert "did not run" in err["message"]
+            assert "未能运行" in err["message"]
             await asyncio.wait_for(s.job, 1)
             assert not any(v == "type" for _, v, _ in s.acted)
 
@@ -395,7 +395,7 @@ def test_again_repeats_the_last_scroll_and_click_uses_the_pointer(monkeypatch):
             await asyncio.wait_for(s.job, 1)
             # A typed "click" has no pointer: nothing is clicked.
             await send(ws, "input.text.append", text="click")
-            assert "pointer" in (await until(ws, "error", code="instant"))["message"]
+            assert "指针" in (await until(ws, "error", code="instant"))["message"]
             await asyncio.wait_for(s.job, 1)
             await send(ws, "input.text.append", text="click", pointer=dict(x=110, y=60))
             c = (await until(ws, "computer.commands"))["cmds"][0]
@@ -404,14 +404,14 @@ def test_again_repeats_the_last_scroll_and_click_uses_the_pointer(monkeypatch):
             await asyncio.wait_for(s.job, 1)
             # Outside the frame: no click, a plain-words error.
             await send(ws, "input.text.append", text="click", pointer=dict(x=10, y=10))
-            assert "pointer" in (await until(ws, "error", code="instant"))["message"]
+            assert "指针" in (await until(ws, "error", code="instant"))["message"]
             await asyncio.wait_for(s.job, 1)
             # A client refusal ends the instant task with its reason.
             await send(ws, "input.text.append", text="open Nonexistent App")
             c = (await until(ws, "computer.commands"))["cmds"][0]
             assert c["line"] == 'open "Nonexistent"'
             await ack(ws, c, ok=False, error="open_not_found")
-            assert "no app or folder" in (await until(ws, "error", code="instant"))["message"]
+            assert "没有该名称的 App 或文件夹" in (await until(ws, "error", code="instant"))["message"]
 
     asyncio.run(run())
 

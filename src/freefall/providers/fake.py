@@ -8,7 +8,7 @@ from typing import AsyncIterator, Sequence
 
 from .base import Frame, Message, StreamTiming, ToolSpec
 
-DEFAULT_SCRIPT = 'open "Safari"\nwait 500\ndone "opened Safari (scripted)"\n'
+DEFAULT_SCRIPT = 'open "Safari"\nwait 500\ndone "已打开 Safari（脚本演示）"\n'
 
 
 def _demo_script(frame: Frame | None = None) -> str:
@@ -94,9 +94,9 @@ def create(model: str, config) -> FakeProvider:
         try:
             raw = Path(path).read_text(encoding="utf-8")
         except OSError as exc:
-            raise ValueError(f"FREEFALL_FAKE_SCRIPT_FILE: cannot read {path} ({exc.strerror or exc})") from exc
+            raise ValueError(f"FREEFALL_FAKE_SCRIPT_FILE：无法读取 {path}（{exc.strerror or exc}）") from exc
         except UnicodeDecodeError as exc:
-            raise ValueError(f"FREEFALL_FAKE_SCRIPT_FILE: {path} is not UTF-8 text") from exc
+            raise ValueError(f"FREEFALL_FAKE_SCRIPT_FILE：{path} 不是 UTF-8 文本") from exc
     script = [part.strip("\n") + "\n" for part in raw.split("\n---\n")] if raw.strip() else None
     return FakeProvider(
         model,

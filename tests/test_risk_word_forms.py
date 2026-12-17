@@ -174,7 +174,7 @@ def test_the_name_floor_leaves_them_alone(name):
 # configured and with a decider that times out; the offline check answers
 # both times.
 CLICK = "click 10 10"
-TIMEOUT_BACKEND = "local (decider failed: TimeoutError)"
+TIMEOUT_BACKEND = "local（判定器失败：TimeoutError）"
 
 
 def fullwidth(text: str) -> str:

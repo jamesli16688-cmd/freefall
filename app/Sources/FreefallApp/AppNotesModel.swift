@@ -52,7 +52,7 @@ final class AppNotesModel: ObservableObject {
                     self.answer = got
                     self.error = got.ok ? nil : got.error
                 } else {
-                    self.error = "The brain did not answer. Try again in a moment."
+                    self.error = "核心服务没有响应。请稍后再试。"
                 }
                 done(got?.ok == true)
             }

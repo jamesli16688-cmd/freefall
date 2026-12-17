@@ -478,9 +478,9 @@ class SafetyGate:
     def _combo(self, keys: set[str]) -> Verdict | None:
         combo = "+".join(sorted(keys))
         if any(c <= keys for c in self.confirm_combos):
-            return Verdict("confirm", f"deletes: {combo}")
+            return Verdict("confirm", f"删除：{combo}")
         if any(c <= keys for c in self.send_combos):
-            return Verdict("confirm", f"sends: {combo}")
+            return Verdict("confirm", f"发送：{combo}")
         return None
 
     def rule_check(self, cmd: Command, held: Iterable[str] = ()) -> Verdict | None:
@@ -491,10 +491,10 @@ class SafetyGate:
             if DENY_TEXT.search(normalize_for_deny(text)) or (
                 self.platform == "windows" and WINDOWS_DENY_TEXT.search(text)
             ):
-                return Verdict("deny", "dangerous shell text")
+                return Verdict("deny", "危险的 shell 文本")
             if has_line_break(text):
                 # Typing this presses Return mid-text in whatever app has focus.
-                return Verdict("confirm", "multiline text presses Return")
+                return Verdict("confirm", "多行文本会按下回车")
             mods = self.held_keys(held) & CHORD_MODIFIERS
             if mods:
                 # Under a held Cmd, Control or Option each typed character is
@@ -591,7 +591,7 @@ class SafetyGate:
         if not self.fast_field(el) or self.floor(cmd, "", [el]):
             return None
         what = element_describe(el)
-        return f"focuses {what}" if cmd.verb == "el_press" else f"one line into {what}"
+        return f"聚焦 {what}" if cmd.verb == "el_press" else f"向 {what} 输入一行"
 
     async def risk(
         self, cmd: Command, frame: Frame | None, context: str, under: str = "", targets: Sequence[dict] = ()
@@ -614,7 +614,7 @@ class SafetyGate:
                 )
                 backend = getattr(self.decider, "name", "decider")
             except Exception as exc:
-                backend = f"local (decider failed: {type(exc).__name__})"
+                backend = f"local（判定器失败：{type(exc).__name__}）"
         if answers is not None:
             # The decider answered. A missing risk answer or an unusable score
             # (NaN, infinity, out of range, a boolean) means it is broken: no
@@ -623,8 +623,8 @@ class SafetyGate:
             a = risk_answer(answers, question.name)
             score = normalized_score(a, self.levels) if a is not None else None
             if score is None:
-                problem = "no risk answer" if a is None else f"unusable risk score {a.score!r}"
-                backend = f"{backend} (decider returned {problem})"
+                problem = "没有风险答复" if a is None else f"风险分数不可用 {a.score!r}"
+                backend = f"{backend}（判定器返回{problem}）"
             ms = (time.perf_counter() - t0) * 1000
             return score, ms, backend
         if answers is None:
@@ -642,7 +642,7 @@ class SafetyGate:
         a = risk_answer(answers, question.name)
         score = normalized_score(a, self.levels) if a is not None else None
         if score is None:
-            backend = f"{backend} (offline check returned no usable risk score)"
+            backend = f"{backend}（离线检查没有返回可用的风险分数）"
         return score, ms, backend
 
     async def assess(
@@ -672,7 +672,7 @@ class SafetyGate:
         if v is None and self.needs_risk_check(cmd, held):
             why = self.fast_allow(cmd, held) if allow_fast else None
             if why is not None:
-                return Verdict("allow", f"fast path: {why}", None, 0.0, "fast path", fast=True)
+                return Verdict("allow", f"快速通道：{why}", None, 0.0, "fast path", fast=True)
             score, ms, backend = await self.risk(cmd, frame, context, under, targets)
             floor = self.floor(cmd, under, targets)
             if not floor and presses_focus(cmd) and not command_element(cmd) and not targets and not under:
@@ -684,9 +684,9 @@ class SafetyGate:
             if score is None:
                 # No usable score (a broken decider, see risk()): ask rather
                 # than read nothing as "no risk".
-                v = Verdict("confirm", f"no usable risk score: {backend}", None, ms, backend)
+                v = Verdict("confirm", f"没有可用的风险分数：{backend}", None, ms, backend)
             elif score >= self.threshold:
-                v = Verdict("confirm", f"risk {score:.2f} >= {self.threshold}", score, ms, backend)
+                v = Verdict("confirm", f"风险 {score:.2f} >= {self.threshold}", score, ms, backend)
             elif floor:
                 # Floor: the decider's score varies from call to call. Live, the
                 # same press on button "Delete selected" scored 0.93, 0.70 and
@@ -716,10 +716,10 @@ class SafetyGate:
             # The fast path was granted with nothing held. A key or button
             # the line into a chord the decider never saw: fail closed.
             v = Verdict(
-                "confirm", "a key or mouse button is held (fast path withdrawn)", None, v.decision_ms, v.backend
+                "confirm", "有按键或鼠标按钮被按住（快速通道已撤销）", None, v.decision_ms, v.backend
             )
         if v.action == "confirm" and not self.confirmations:
-            return Verdict("allow", v.reason + " (confirmations off)", v.risk, v.decision_ms, v.backend)
+            return Verdict("allow", v.reason + "（确认已关闭）", v.risk, v.decision_ms, v.backend)
         return v
 
     async def finalize(self, cmd: Command, v: Verdict) -> Verdict:
@@ -733,9 +733,9 @@ class SafetyGate:
                 except Exception:
                     ok = False
             if ok:
-                v.action, v.reason = "allow", v.reason + " (confirmed by user)"
+                v.action, v.reason = "allow", v.reason + "（用户已确认）"
             else:
-                v.action, v.reason = "deny", v.reason + " (not confirmed)"
+                v.action, v.reason = "deny", v.reason + "（未确认）"
         if v.action != "deny":
             if cmd.verb == "hold":
                 self.held.add(cmd.args["key"])
@@ -748,7 +748,7 @@ class SafetyGate:
 
 
 async def terminal_confirm(cmd: Command, verdict: Verdict) -> bool:
-    prompt = f"\n[confirm] {describe_command(cmd)}  ({verdict.reason}). Run it? [y/N] "
+    prompt = f"\n[确认] {describe_command(cmd)}  （{verdict.reason}）。要运行吗？[y/N] "
     try:
         answer = await asyncio.wait_for(asyncio.to_thread(input, prompt), timeout=60)
     except Exception:
