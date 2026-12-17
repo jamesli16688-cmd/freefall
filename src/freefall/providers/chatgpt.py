@@ -152,10 +152,7 @@ def _candidate_dirs(home: Path) -> list[str]:
 def ownership_issue() -> str | None:
     """Windows needs a native ownership check before we can trust a CLI."""
     if not hasattr(os, "getuid"):
-        return (
-            "Freefall 找不到可信的 Codex CLI，因为此平台无法做文件所有权检查。"
-            "请选择其他供应商。"
-        )
+        return "Freefall 找不到可信的 Codex CLI，因为此平台无法做文件所有权检查。请选择其他供应商。"
     return None
 
 
@@ -359,8 +356,7 @@ def launch_argv(codex: str, run: Callable[..., Any] = _run) -> list[str]:
     for name in names:  # every server, also those already off: the override is what we can prove
         if not _BARE_KEY.match(name):
             raise ProviderError(
-                f"无法为 Freefall 关闭 Codex MCP 服务器 {name!r}；请在 ~/.codex/config.toml 中"
-                "重命名或禁用它"
+                f"无法为 Freefall 关闭 Codex MCP 服务器 {name!r}；请在 ~/.codex/config.toml 中重命名或禁用它"
             )
         argv += ["-c", f"mcp_servers.{name}.enabled=false"]
     return argv
@@ -387,9 +383,7 @@ async def verify_no_mcp(client: "CodexClient", disabled: set[str]) -> None:
         try:
             page = await client.request("mcpServerStatus/list", params, timeout=30)
         except ProviderError as exc:
-            raise ProviderError(
-                f"无法确认 Codex MCP 服务器已关闭（{exc}），Freefall 不会使用此 Codex"
-            ) from exc
+            raise ProviderError(f"无法确认 Codex MCP 服务器已关闭（{exc}），Freefall 不会使用此 Codex") from exc
         data = page.get("data") if isinstance(page, dict) else None
         if not isinstance(data, list):
             raise ProviderError("无法确认 Codex MCP 服务器已关闭（响应不符合预期）")
@@ -397,8 +391,7 @@ async def verify_no_mcp(client: "CodexClient", disabled: set[str]) -> None:
             name = server.get("name") if isinstance(server, dict) else None
             if name not in disabled or server.get("tools"):
                 raise ProviderError(
-                    f"Codex MCP 服务器 {name!r} 仍开启，Freefall 不会使用此 Codex。"
-                    "请在 ~/.codex/config.toml 中禁用它"
+                    f"Codex MCP 服务器 {name!r} 仍开启，Freefall 不会使用此 Codex。请在 ~/.codex/config.toml 中禁用它"
                 )
         cursor = page.get("nextCursor")
         if not cursor:
@@ -790,8 +783,7 @@ class ChatGPTProvider:
                 msg = await asyncio.wait_for(queue.get(), left)
                 if msg is None:
                     raise ProviderError(
-                        "Codex CLI 在本轮中途停止"
-                        + (f": {client.t.stderr_tail()}" if client.t.stderr_tail() else "")
+                        "Codex CLI 在本轮中途停止" + (f": {client.t.stderr_tail()}" if client.t.stderr_tail() else "")
                     )
                 method = msg.get("method")
                 params = msg.get("params") or {}
@@ -817,16 +809,12 @@ class ChatGPTProvider:
                             yield line + "\n"
                         continue
                     await self._deny(client, msg)
-                    raise ProviderError(
-                        f"Codex 请求了 {method or '某个工具'}，Freefall 不允许；该步已停止"
-                    )
+                    raise ProviderError(f"Codex 请求了 {method or '某个工具'}，Freefall 不允许；该步已停止")
                 if method == "item/started":
                     kind = (params.get("item") or {}).get("type")
                     tool = (params.get("item") or {}).get("tool")
                     if kind not in ALLOWED_ITEMS or (kind == "dynamicToolCall" and tool != TOOL_NAME):
-                        raise ProviderError(
-                            f"Codex 开始了 {kind} 步骤，Freefall 不允许；该步已停止"
-                        )
+                        raise ProviderError(f"Codex 开始了 {kind} 步骤，Freefall 不允许；该步已停止")
                 elif method == "item/agentMessage/delta":
                     text.append(str(params.get("delta") or ""))
                 elif method == "thread/tokenUsage/updated":

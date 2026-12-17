@@ -710,7 +710,7 @@ def test_live_act_blocks_another_turn_until_it_finishes():
         await entered.wait()
         assert s.acting
         second = await s.live_act(["press tab"])
-        with pytest.raises(ValueError, match="busy"):
+        with pytest.raises(ValueError, match="正忙"):
             await s.start("scroll down")
         release.set()
         done = await first

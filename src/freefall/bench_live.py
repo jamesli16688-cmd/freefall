@@ -284,9 +284,7 @@ class Bench:
         await proc.wait()
         fh.close()
         if "no capturable window" in log_path.read_text(encoding="utf-8", errors="replace"):
-            raise RuntimeError(
-                "FixtureApp 不在屏幕上（在另一个桌面空间？）：客户端捕获不到任何内容，基准测试无法运行"
-            )
+            raise RuntimeError("FixtureApp 不在屏幕上（在另一个桌面空间？）：客户端捕获不到任何内容，基准测试无法运行")
         raise RuntimeError(f"freefall 没有连接或发送画面（见 {log_path}）")
 
     async def stream_audio(self, s, pcm: bytes, rate: int, *, tail_s: float, stop: asyncio.Event) -> None:

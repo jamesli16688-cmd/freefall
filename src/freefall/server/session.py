@@ -877,13 +877,7 @@ class Session:
                 why = (
                     failed[0].extra.get("error")
                     if failed and failed[0].extra.get("error")
-                    else (
-                        "guide_mode"
-                        if failed and b.cfg.guide
-                        else "被安全门阻止"
-                        if failed
-                        else "已停止"
-                    )
+                    else ("guide_mode" if failed and b.cfg.guide else "被安全门阻止" if failed else "已停止")
                 )
                 why = self.INSTANT_ERRORS.get(why.split(":")[0], why)
                 await self.emit("error", code="instant", message=f"“{t.title[:80]}”未能运行：{why}"[:300])
@@ -1035,9 +1029,7 @@ class Session:
         # so the client's last state must say the shared app is frontmost
         # (the client checks again right before typing).
         if self.target_app and self.mode == "drive" and self.state.get("frontmost_app") != self.target_app:
-            await self.emit(
-                "error", code="insert", message="私密模式只能插入到共享的 App；请先切换到它"
-            )
+            await self.emit("error", code="insert", message="私密模式只能插入到共享的 App；请先切换到它")
             return None
 
         async def run():

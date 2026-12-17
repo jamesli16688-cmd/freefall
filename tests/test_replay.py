@@ -61,4 +61,4 @@ def test_replay_error_with_unencodable_path(tmp_path):
     with TextIOWrapper(buf, encoding="cp1252", write_through=True) as err, redirect_stderr(err):
         assert main(["replay", str(path)]) == 1
         message = buf.getvalue().decode("cp1252")
-    assert r"\u4f60\u597d.jsonl" in message and "第 1 行" in message
+    assert r"\u4f60\u597d.jsonl" in message and r"\u7b2c 1 \u884c" in message

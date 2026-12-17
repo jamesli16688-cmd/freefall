@@ -86,7 +86,9 @@ def check_url(url: str) -> str:
     if has_userinfo or "@" in url.split("/ws", 1)[0]:
         raise PointerError("dexter URL 不得带用户名或密码；请改设 FREEFALL_DEXTER_KEY")
     if parts.scheme not in ("ws", "wss") or not parts.hostname:
-        raise PointerError(f"dexter URL 必须是 ws:// 或 wss://host:port/ws 形式（收到 scheme {parts.scheme or 'none'!r}）")
+        raise PointerError(
+            f"dexter URL 必须是 ws:// 或 wss://host:port/ws 形式（收到 scheme {parts.scheme or 'none'!r}）"
+        )
     if parts.path != "/ws" or parts.query or parts.fragment:
         raise PointerError("dexter-server 只在 /ws 路径上通信")
     return url
@@ -117,9 +119,7 @@ async def probe(url: str, key: str | None = None, timeout: float = 3.0, connect:
     except PointerError:
         raise
     except Exception as exc:
-        raise PointerError(
-            f"{url} 有响应，但不是 dexter-server（{type(exc).__name__}: {str(exc)[:120]}）"
-        ) from exc
+        raise PointerError(f"{url} 有响应，但不是 dexter-server（{type(exc).__name__}: {str(exc)[:120]}）") from exc
     finally:
         try:
             await ws.close()
@@ -273,7 +273,7 @@ class DexterPointer:
         try:
             ws = await self._open()
         except Exception as exc:
-            return PointResult("error", f"cannot reach dexter-server at {self.url}: {type(exc).__name__}")
+            return PointResult("error", f"无法连接 dexter-server： {self.url}: {type(exc).__name__}")
         try:
             return await self._session(ws, instruction, frames, frame, img, dispatch, should_stop, t_start)
         except (PointerError, wire.WireError) as exc:

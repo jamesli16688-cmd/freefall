@@ -156,10 +156,7 @@ class WireGate(SafetyGate):
 class DryRunOnly(ValueError):
     """A scripted (fake:) planner asked to act outside dry-run."""
 
-    MESSAGE = (
-        "Demo 模型是脚本模拟的，只能在演练模式中运行。"
-        "请切换到演练模式，或为后台/操控模式选一个真实模型。"
-    )
+    MESSAGE = "Demo 模型是脚本模拟的，只能在演练模式中运行。请切换到演练模式，或为后台/操控模式选一个真实模型。"
 
     def __init__(self, message: str = MESSAGE):
         super().__init__(message)

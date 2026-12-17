@@ -376,9 +376,7 @@ def test_deepseek_stt_refuses_audio_over_its_cap_before_sending(monkeypatch):
             with patch.object(stt_mod, "client", return_value=c):
                 rec = stt_mod.make_stt("deepseek:asr", Config())
                 assert await rec.transcribe(silence(120), RATE) == "ok"  # exactly the cap is fine
-                with pytest.raises(
-                    stt_mod.AudioTooLong, match="每次最多 120 秒；这次是 121 秒，因此没有发送任何内容"
-                ):
+                with pytest.raises(stt_mod.AudioTooLong, match="每次最多 120 秒；这次是 121 秒，因此没有发送任何内容"):
                     await rec.transcribe(silence(120.5), RATE)
 
     asyncio.run(run())

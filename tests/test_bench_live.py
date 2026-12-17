@@ -195,7 +195,7 @@ def test_summary_and_table_report_runs_success_rate_median_p95_and_failures():
 
     text = bench_live.table(results)
     assert "| planner | planner (overlay) |" in text
-    assert "| 已验证运行（成功率）| 2/3 (67%) | 1/1 (100%) |" in text
+    assert "| 已验证运行（成功率） | 2/3 (67%) | 1/1 (100%) |" in text
     assert "| 语音结束 -> 首个动作 (ms)，中位数 / p95 (n) | 300 / 900 (3) | 500 / 500 (1) |" in text
     assert "模型响应 -> 输入已发送" in text
     assert "planner 第 3 次：TimeoutError: no result" in text  # failures stay visible

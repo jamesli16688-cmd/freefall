@@ -715,9 +715,7 @@ class SafetyGate:
         if v.action == "allow" and v.fast and (self.held_keys() or self.mouse_held()):
             # The fast path was granted with nothing held. A key or button
             # the line into a chord the decider never saw: fail closed.
-            v = Verdict(
-                "confirm", "有按键或鼠标按钮被按住（快速通道已撤销）", None, v.decision_ms, v.backend
-            )
+            v = Verdict("confirm", "有按键或鼠标按钮被按住（快速通道已撤销）", None, v.decision_ms, v.backend)
         if v.action == "confirm" and not self.confirmations:
             return Verdict("allow", v.reason + "（确认已关闭）", v.risk, v.decision_ms, v.backend)
         return v

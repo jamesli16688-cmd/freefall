@@ -265,10 +265,7 @@ def plan(intent: Intent, width: int, height: int, pointer: tuple[int, int] | Non
         return ["open " + quote(intent.text)]
     if k == "click":
         if pointer is None:
-            raise InstantError(
-                "请指向要点击的位置，然后按住说话键说“click”："
-                "指针不在 Freefall 看到的屏幕上。"
-            )
+            raise InstantError("请指向要点击的位置，然后按住说话键说“click”：指针不在 Freefall 看到的屏幕上。")
         if intent.count == 2:
             return [f"double {x} {y}"]
         return [f"click {x} {y}" + (" right" if intent.button == "right" else "")]

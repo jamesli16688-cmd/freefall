@@ -295,8 +295,7 @@ class AudioTooLong(RuntimeError):
 
     def __init__(self, vendor_label: str, seconds: float, limit_s: float):
         super().__init__(
-            f"{vendor_label} 语音转文字每次最多 {limit_s:.0f} 秒；"
-            f"这次是 {math.ceil(seconds)} 秒，因此没有发送任何内容"
+            f"{vendor_label} 语音转文字每次最多 {limit_s:.0f} 秒；这次是 {math.ceil(seconds)} 秒，因此没有发送任何内容"
         )
         self.vendor_label, self.seconds, self.limit_s = vendor_label, seconds, limit_s
 

@@ -108,9 +108,7 @@ class Feed:
         host = (parts.hostname or "").lower()
         netloc = host if parts.port is None else f"{host}:{parts.port}"
         if parts.scheme != self.scheme or netloc not in self.allowed or parts.username or parts.password:
-            raise UpdateError(
-                f"已拒绝从 {parts.scheme}://{netloc or '?'} 下载：更新只能通过 HTTPS 来自 GitHub。"
-            )
+            raise UpdateError(f"已拒绝从 {parts.scheme}://{netloc or '?'} 下载：更新只能通过 HTTPS 来自 GitHub。")
 
     @classmethod
     def loopback(cls, base: str, keys_file: Path | None = None, repo: str = FEED_REPO) -> "Feed":
@@ -421,8 +419,7 @@ def check(
         return {
             **base,
             "status": "no_key",
-            "message": "此构建没有更新密钥，无法验证更新。请从发布页面"
-            "下载新版本。",
+            "message": "此构建没有更新密钥，无法验证更新。请从发布页面下载新版本。",
         }
     found = _find(feed, current, platform, keys, timeout)
     if isinstance(found, dict):
@@ -501,9 +498,7 @@ def download(
                         break
                     got += len(chunk)
                     if got > a.size:
-                        raise UpdateError(
-                            "下载内容比已签名清单所说的更大，已拒绝并删除。"
-                        )
+                        raise UpdateError("下载内容比已签名清单所说的更大，已拒绝并删除。")
                     digest.update(chunk)
                     fh.write(chunk)
                     if progress:
@@ -513,9 +508,7 @@ def download(
         if got != a.size:
             raise UpdateError("下载提前中断。请重试。")
         if digest.hexdigest() != a.sha256:
-            raise UpdateError(
-                "下载内容与已签名清单不符（SHA-256），已拒绝并删除。"
-            )
+            raise UpdateError("下载内容与已签名清单不符（SHA-256），已拒绝并删除。")
         os.replace(part, final)
         ok = True
     finally:

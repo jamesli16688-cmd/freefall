@@ -86,8 +86,7 @@ def test_speech_model_command(files, monkeypatch, capsys):
     monkeypatch.setattr(local_speech, "python_supported", lambda: False)
     assert main(["speech-model", "status"]) == 0 and capsys.readouterr().out == "unavailable\n"
     assert (
-        main(["speech-model", "install", SPEC]) == 1
-        and "error 设备端语音需要 Python 3.12" in capsys.readouterr().out
+        main(["speech-model", "install", SPEC]) == 1 and "error 设备端语音需要 Python 3.12" in capsys.readouterr().out
     )
 
 

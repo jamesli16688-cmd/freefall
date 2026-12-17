@@ -225,9 +225,7 @@ def load(
         except (CatalogError, httpx.HTTPError) as exc:
             reason = str(exc) if isinstance(exc, CatalogError) else type(exc).__name__
             if not cached:
-                raise CatalogError(
-                    f"无法抓取 {vendor} 目录（{reason}），且没有缓存副本"
-                ) from None
+                raise CatalogError(f"无法抓取 {vendor} 目录（{reason}），且没有缓存副本") from None
             cat = Catalog(vendor, cached[1], cached[0], f"旧缓存（网络失败：{reason}）")
         else:
             cat = Catalog(vendor, models, t, "network")

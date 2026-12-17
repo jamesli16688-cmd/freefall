@@ -165,7 +165,7 @@ def test_held_modifiers_count_for_the_send_shortcuts(monkeypatch, platform, scri
     )
     held = script.split("\n")[0]  # the modifier, held first
     sent = ("press return", "hold return", "press d", "press s")
-    assert len(asked) == 1 and asked[0].split(" (")[0] in sent
+    assert len(asked) == 1 and asked[0].split("（")[0] in sent
     assert held in ran and not any(x in ran for x in sent)
 
 

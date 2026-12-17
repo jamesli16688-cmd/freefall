@@ -318,8 +318,7 @@ def selected_key_report(cfg: Config, app_provider: str | None, app_key_saved: bo
         env = " 或 ".join(cfg.key_envs.get(key_vendor, [])) or f"{key_vendor} 密钥"
         src = cfg.api_key_source(key_vendor)
         lines.append(
-            f"已选模型：{cfg.provider}。其密钥 {env} "
-            + (f"在此可用（来自 ${src}）。" if src else "未在此终端中设置。")
+            f"已选模型：{cfg.provider}。其密钥 {env} " + (f"在此可用（来自 ${src}）。" if src else "未在此终端中设置。")
         )
     if app_provider:
         account = KEY_ENV_FOR.get(APP_PROVIDERS.get(app_provider.lower(), ""))
@@ -332,8 +331,7 @@ def selected_key_report(cfg: Config, app_provider: str | None, app_key_saved: bo
             )
         elif app_key_saved is False:
             lines.append(
-                f"Freefall.app 使用 {app_provider}，但 App 里尚未保存 {account}。"
-                "请在 Freefall > 设置 > 模型 中粘贴。"
+                f"Freefall.app 使用 {app_provider}，但 App 里尚未保存 {account}。请在 Freefall > 设置 > 模型 中粘贴。"
             )
         else:
             lines.append(f"Freefall.app 使用 {app_provider}；无法检查钥匙串中的 {account}。")
@@ -413,9 +411,7 @@ def doctor_fixes(
         env = KEY_ENV_FOR.get(vendor, f"{vendor} 密钥")
         alt = next((DEFAULT_PING_MODELS[v] for v in DEFAULT_PING_MODELS if v in key_vendors), None)
         hint = f"，或改用你已有密钥的模型：--provider {alt}" if alt else ""
-        fixes.append(
-            f"已配置的模型 {cfg.provider} 需要 {env}，但尚未设置。请在环境中设置 {env}{hint}。"
-        )
+        fixes.append(f"已配置的模型 {cfg.provider} 需要 {env}，但尚未设置。请在环境中设置 {env}{hint}。")
     elif vendor in LOCAL_SERVERS and vendor not in local_up:
         name, start = LOCAL_SERVERS[vendor]
         try:
@@ -773,10 +769,7 @@ async def _run_async(args, cfg: Config) -> int:
                 capturer.stop()
                 return 2
         else:
-            out(
-                "输入监控已开启：1 秒内连按两次 Esc 停止一切"
-                + ("；你的输入会暂停 agent" if live else "")
-            )
+            out("输入监控已开启：1 秒内连按两次 Esc 停止一切" + ("；你的输入会暂停 agent" if live else ""))
 
     task_text = args.text
     voice_task = None
@@ -787,15 +780,10 @@ async def _run_async(args, cfg: Config) -> int:
             try:
                 task_text = await _voice_start(args, cfg, decider, brain, out)
             except TranscriptionFailed as exc:
-                out(
-                    f"语音转文字失败：{exc}；请检查语音转文字服务、其密钥和网络。无事可做"
-                )
+                out(f"语音转文字失败：{exc}；请检查语音转文字服务、其密钥和网络。无事可做")
                 return 3
             except VoiceDecisionFailed:
-                out(
-                    "语音判定失败。语音已转写，但模型无法判断你是否在对 Freefall 说话。"
-                    "请检查 --decider 后重试。"
-                )
+                out("语音判定失败。语音已转写，但模型无法判断你是否在对 Freefall 说话。请检查 --decider 后重试。")
                 return 3
             except Exception as exc:
                 out(f"语音输入不可用：{exc}")
@@ -822,10 +810,7 @@ async def _run_async(args, cfg: Config) -> int:
         await aclose_all()
 
     if result.status == "unverified":
-        out(
-            f"结果：{result.turns} 轮、{result.commands} 条命令后仍未验证；"
-            f"模型声称：{result.summary}"
-        )
+        out(f"结果：{result.turns} 轮、{result.commands} 条命令后仍未验证；模型声称：{result.summary}")
         out(f"  原因：{result.error}")
     else:
         out(
@@ -833,10 +818,7 @@ async def _run_async(args, cfg: Config) -> int:
             + (f": {result.summary}" if result.summary else "")
             + (f" [{result.error}]" if result.error else "")
         )
-    print(
-        "\n每步耗时（ms）：obs=观察 net=传输 inf=推理 line=写出该行 "
-        "disp=分发 app=App 响应 fb=反馈"
-    )
+    print("\n每步耗时（ms）：obs=观察 net=传输 inf=推理 line=写出该行 disp=分发 app=App 响应 fb=反馈")
     print(timing_table(result.timings))
     cs = capturer.stats
     print(
@@ -888,10 +870,7 @@ async def _voice_start(args, cfg: Config, decider, brain, out):
                 out(f"语音转文字失败（{pipe.stt_failures[-1]}）。请检查 --stt。仍在聆听。")
                 warned_stt = True
             if not warned_decision and pipe.had_final_decision_failure:
-                out(
-                    "语音判定失败。Freefall 无法判断你是否在对它说话。"
-                    "请检查 --decider。仍在聆听。"
-                )
+                out("语音判定失败。Freefall 无法判断你是否在对它说话。请检查 --decider。仍在聆听。")
                 warned_decision = True
 
     async def run_pipe() -> None:
@@ -912,11 +891,7 @@ async def _voice_start(args, cfg: Config, decider, brain, out):
                     # Speech was heard and could not be transcribed: not the
                     # same as silence (public issue #166).
                     n, reasons = len(pipe.stt_failures), ", ".join(dict.fromkeys(pipe.stt_failures))
-                    first.set_exception(
-                        TranscriptionFailed(
-                            f"{stt.name} 无法转写 {n} 段语音（{reasons}）"
-                        )
-                    )
+                    first.set_exception(TranscriptionFailed(f"{stt.name} 无法转写 {n} 段语音（{reasons}）"))
                 elif pipe.had_final_decision_failure:
                     first.set_exception(VoiceDecisionFailed())
                 else:
@@ -942,10 +917,7 @@ def cmd_run(args) -> int:
             return 2
     if args.live:
         if split_spec(cfg.provider)[0] == "fake":
-            print(
-                f"拒绝 --live：{cfg.provider} 是不看屏幕的脚本模型，"
-                "只能演练。--live 请选真实模型。"
-            )
+            print(f"拒绝 --live：{cfg.provider} 是不看屏幕的脚本模型，只能演练。--live 请选真实模型。")
             return 2
         if sys.platform == "win32" and args.no_tap:
             print("Windows 实时输入需要 Esc 与用户输入钩子。请去掉 --no-tap。")
@@ -1098,10 +1070,7 @@ def cmd_models(args) -> int:
         print(json.dumps(catalog.to_json(cat, models), indent=1))
         return 0
     wants = "且".join(w for w, on in (("支持图像", args.vision), ("支持工具调用", args.tools)) if on)
-    print(
-        f"{cat.vendor} 模型{wants}：{len(models)} / {len(cat.models)} "
-        f"（目录日期 {cat.date}，{cat.source}）"
-    )
+    print(f"{cat.vendor} 模型{wants}：{len(models)} / {len(cat.models)} （目录日期 {cat.date}，{cat.source}）")
     for m in models:
         mark = "  已用 Freefall 测试" if m.tested else ""
         caps = ",".join(c for c, on in (("图像", m.vision), ("工具", m.tools)) if on) or "-"
@@ -1135,9 +1104,7 @@ def build_parser() -> argparse.ArgumentParser:
             help="从环境变量 ENV 读取 VENDOR 的密钥（如 anthropic=MY_CLAUDE_KEY）",
         )
         sp.add_argument("--display", type=int, help="0 = 光标所在显示器（默认），N = 第 N 个显示器")
-        sp.add_argument(
-            "--exclude-app", action="append", metavar="BUNDLE_ID", help="捕获时隐藏某个 App（仅 macOS）"
-        )
+        sp.add_argument("--exclude-app", action="append", metavar="BUNDLE_ID", help="捕获时隐藏某个 App（仅 macOS）")
         sp.add_argument("--capture-backend", default="auto", choices=["auto", "sck", "mss"])
 
     r = sub.add_parser("run", help="运行 agent 循环")
@@ -1161,9 +1128,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--fps", type=float)
     r.add_argument("--runs-dir")
     r.add_argument("--no-tap", action="store_true", help="禁用输入监控（Windows 上只能演练）")
-    r.add_argument(
-        "--no-confirm", action="store_true", help="发送、删除、付款或输入凭据前从不询问"
-    )
+    r.add_argument("--no-confirm", action="store_true", help="发送、删除、付款或输入凭据前从不询问")
     r.add_argument("--quiet", action="store_true", help="隐藏映射后的系统事件")
     r.set_defaults(func=cmd_run)
 
@@ -1203,9 +1168,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="逗号列表：headless、overlay（带 App 悬浮层的客户端）",
     )
     lb.add_argument("--live-provider", default="gemini-live:gemini-4-live")
-    lb.add_argument(
-        "--planner", default="gemini-computer-use:gemini-3.5-flash-lite", help="规划器循环的供应商"
-    )
+    lb.add_argument("--planner", default="gemini-computer-use:gemini-3.5-flash-lite", help="规划器循环的供应商")
     lb.add_argument("--decider", help="安全门与检查用的判定器（默认取配置）")
     lb.add_argument("--stt", help="规划器路径的语音转文字")
     lb.add_argument("--freefall", help="原生客户端路径（默认 app/build/freefall-client）")
@@ -1317,8 +1280,7 @@ def cmd_notes(args) -> int:
                     for line in lines:
                         print(f"  - {line}")
                 print(
-                    f"（最多 {MAX_APPS} 个 App，每个 {MAX_LINES} 条备注，每条 {MAX_CHARS} 个字符；"
-                    f"存储于 {store.path}）"
+                    f"（最多 {MAX_APPS} 个 App，每个 {MAX_LINES} 条备注，每条 {MAX_CHARS} 个字符；存储于 {store.path}）"
                 )
                 if not cfg.app_notes:
                     print("注意：配置中 app_notes 已关闭，这些备注不会发给模型")
@@ -1396,8 +1358,7 @@ def serve_notes(cfg: Config) -> list[str]:
     if split_spec(cfg.stt)[0] == LOCAL_VENDOR:
         try:
             notes.append(
-                f"语音转文字 {cfg.stt} 位于 {loopback_url(cfg.base_url_unchecked(LOCAL_VENDOR))}："
-                "音频留在这台 Mac 上"
+                f"语音转文字 {cfg.stt} 位于 {loopback_url(cfg.base_url_unchecked(LOCAL_VENDOR))}：音频留在这台 Mac 上"
             )
         except LocalURLError as exc:
             notes.append(f"语音转文字 {cfg.stt} 被拒绝：{exc}")
@@ -1466,8 +1427,7 @@ def cmd_serve(args):
 
         try:
             print(
-                f"指针通道：{cfg.pointer} 位于 {pointer_url(cfg.pointer, cfg)} "
-                "（仅带目标 App 的客户端使用）",
+                f"指针通道：{cfg.pointer} 位于 {pointer_url(cfg.pointer, cfg)} （仅带目标 App 的客户端使用）",
                 flush=True,
             )
         except PointerError as exc:
@@ -1484,8 +1444,7 @@ def cmd_serve(args):
         if exc.errno in (errno.EADDRINUSE, getattr(errno, "WSAEADDRINUSE", None)):
             check = f"netstat -ano | findstr :{args.port}" if sys.platform == "win32" else f"lsof -i :{args.port}"
             print(
-                f"错误：端口 {args.port} 已被占用。可能已有另一个核心服务在运行"
-                f"（可用 {check} 检查），或传 --port。",
+                f"错误：端口 {args.port} 已被占用。可能已有另一个核心服务在运行（可用 {check} 检查），或传 --port。",
                 file=sys.stderr,
             )
             return 2

@@ -614,8 +614,7 @@ def test_push_to_talk_over_the_cap_says_so_and_sends_nothing(monkeypatch):
             await send(ws, "input.audio.end")
             message = (await until(ws, "error", code="audio"))["message"]
             assert message == (
-                "这次按键说话超过了 120 秒，这是 Freefall 每次转写的上限。"
-                "没有发送任何内容。请分段说短些，或打字输入。"
+                "这次按键说话超过了 120 秒，这是 Freefall 每次转写的上限。没有发送任何内容。请分段说短些，或打字输入。"
             )
             # The next push to talk works again.
             assert not s.audio_overflow and not s.audio

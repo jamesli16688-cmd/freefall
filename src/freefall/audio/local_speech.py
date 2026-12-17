@@ -273,9 +273,7 @@ def install(
                         resp.raise_for_status()
                         ok = save(resp.iter_bytes(CHUNK))
             except httpx.HTTPError as exc:
-                raise LocalSpeechError(
-                    f"下载失败（{type(exc).__name__}）。请检查网络连接后重试。"
-                ) from exc
+                raise LocalSpeechError(f"下载失败（{type(exc).__name__}）。请检查网络连接后重试。") from exc
             finally:
                 part.unlink(missing_ok=True)
             if not ok:

@@ -72,7 +72,7 @@ def test_doctor_explains_missing_permissions_and_keys(monkeypatch):
     assert "Terminal 的麦克风权限被阻止" in text
     assert "没有可用的模型" in text and "fake:demo" in text
     assert not any("MISSING" in f for f in fixes)
-    assert "离线 'local' 检查器" in doctor_notes(Config())[0]
+    assert "离线的 'local' 检查器" in doctor_notes(Config())[0]
 
 
 def test_doctor_points_to_a_model_you_have_a_key_for(monkeypatch):
